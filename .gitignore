@@ -1,0 +1,19 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Credentials
+.env
+*.session
+*.session-journal
+
+# Databases
+*.db
+*.sqlite3
+
+# Generated files
+logs/
+data/
