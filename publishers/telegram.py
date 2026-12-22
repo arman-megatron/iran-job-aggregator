@@ -22,16 +22,21 @@ def telegram_request(token, method, payload):
 
 
 def format_job(job):
-    job_id, title, company, city, expires_at = job
+    job_id, title, company, city, expires_at, source, application_url = job
 
-    return (
-        f"[TEST - SYNTHETIC JOB]\n\n"
+    message = (
+        f"[TEST CHANNEL]\n\n"
         f"Job Title: {title}\n"
         f"Company: {company}\n"
         f"Location: {city}\n"
-        f"Deadline: {expires_at}"
+        f"Deadline: {expires_at}\n"
+        f"Source: {source}"
     )
 
+    if application_url:
+        message += f"\nApply: {application_url}"
+
+    return message
 
 def publish_jobs(jobs, db_path="jobs.db"):
     if not jobs:
