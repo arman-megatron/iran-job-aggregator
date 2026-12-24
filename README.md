@@ -52,8 +52,11 @@ python main.py --telegram --publish
 ```
 
 Collection writes to SQLite even in preview mode. Updates are acknowledged
-only after successful ingestion; repeated posts are deduplicated by channel
-and message ID. Use a single running consumer and the same database for
+only after successful ingestion. Repeated Telegram message IDs and exact
+matches of title, company, city, deadline and application URL are deduplicated,
+including previously published jobs. Existing database records are not deleted.
+Near-duplicate and cross-source matching are not implemented. Use a single
+running consumer and the same database for
 this bot. Each run processes at most 100 updates. Telegram retains
 unconsumed updates for up to 24 hours, so continuous scheduling is a future task.
 Only the configured intake channel and structured text posts are processed.
