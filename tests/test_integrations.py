@@ -71,7 +71,7 @@ class TestTelegramPublisher(unittest.TestCase):
                 "TELEGRAM_CHAT_ID": "-100123"
             }):
                 with patch(
-                    "publishers.telegram.requests.post"
+                    "clients.telegram_api.requests.post"
                 ) as mock_post:
 
                     mock_post.return_value.json.side_effect = [
