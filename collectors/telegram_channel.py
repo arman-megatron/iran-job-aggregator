@@ -1,4 +1,5 @@
 import os
+import re
 from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urlparse
@@ -17,10 +18,15 @@ def parse_channel_post(post):
     """Convert a structured channel post into the existing job record format."""
     required = {"title", "company", "city", "deadline", "apply"}
     fields = {}
+    aliases = {
+        "عنوان شغلی": "title", "شرکت": "company", "شهر": "city",
+        "مهلت": "deadline", "لینک درخواست": "apply",
+    }
 
     for line in (post.get("text") or "").splitlines():
         key, separator, value = line.partition(":")
         key = key.strip().lower()
+        key = aliases.get(key, key)
         if separator and key in required:
             if key in fields:
                 raise ValueError(f"Duplicate field: {key}")
@@ -29,7 +35,8 @@ def parse_channel_post(post):
     if any(not fields.get(key) for key in required):
         raise ValueError("Missing required job fields")
 
-    expiry = date.fromisoformat(fields["deadline"]).isoformat()
+    digits = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+    expiry = date.fromisoformat(fields["deadline"].translate(digits)).isoformat()
     url = urlparse(fields["apply"])
     if url.scheme not in ("http", "https") or not url.netloc:
         raise ValueError("Invalid application URL")
@@ -46,9 +53,11 @@ def parse_channel_post(post):
 
 
 class TelegramCollector:
-    def __init__(self, token, source_chat_id):
+    def __init__(self, token, source_chat_id, partner_chat_ids=()):
         self.token = token
         self.source_chat_id = source_chat_id
+        self.partner_chat_ids = frozenset(partner_chat_ids) - {source_chat_id}
+        self.source_chat_ids = self.partner_chat_ids | {source_chat_id}
 
     @classmethod
     def from_environment(cls):
@@ -61,14 +70,17 @@ class TelegramCollector:
         try:
             source_id = int(source)
             destination = os.getenv("TELEGRAM_CHAT_ID")
-            if source_id >= 0:
+            raw_partners = os.getenv("TELEGRAM_PARTNER_CHAT_IDS", "").strip()
+            partners = {int(value.strip()) for value in raw_partners.split(",")} if raw_partners else set()
+            sources = partners | {source_id}
+            if any(chat_id >= 0 for chat_id in sources):
                 raise ValueError
-            if destination and source_id == int(destination):
+            if destination and int(destination) in sources:
                 raise SystemExit("Intake and output channels must be different.")
         except ValueError:
             raise SystemExit("Telegram channel IDs must be negative numeric IDs.") from None
 
-        return cls(token, source_id)
+        return cls(token, source_id, partners)
 
     def collect(self):
         updates = telegram_request(self.token, "getUpdates", {
@@ -82,11 +94,23 @@ class TelegramCollector:
 
         for update in updates:
             post = update.get("channel_post")
-            if not post or post.get("chat", {}).get("id") != self.source_chat_id:
+            if not post or post.get("chat", {}).get("id") not in self.source_chat_ids:
                 continue
 
             try:
-                jobs.append(parse_channel_post(post))
+                job = parse_channel_post(post)
+                chat = post["chat"]
+                if chat["id"] in self.partner_chat_ids:
+                    # Only configured, public, original partner posts are
+                    # accepted. Do not copy protected or forwarded content.
+                    username = chat.get("username", "")
+                    if (not re.fullmatch(r"[A-Za-z0-9_]{5,32}", username)
+                            or post.get("has_protected_content")
+                            or chat.get("has_protected_content")
+                            or post.get("forward_origin")):
+                        raise ValueError("Partner post must be public, original and shareable")
+                    job += (f"https://t.me/{username}/{post['message_id']}",)
+                jobs.append(job)
             except (ValueError, KeyError) as error:
                 skipped += 1
                 print(f"Skipped intake message {post.get('message_id')}: {error}")
