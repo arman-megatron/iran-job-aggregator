@@ -59,8 +59,32 @@ Near-duplicate and cross-source matching are not implemented. Use a single
 running consumer and the same database for
 this bot. Each run processes at most 100 updates. Telegram retains
 unconsumed updates for up to 24 hours.
-Only the configured intake channel and structured text posts are processed.
+Only the configured intake and approved partner channels are processed;
+structured text posts are required.
 Other updates are ignored and malformed intake posts are reported and skipped.
+
+## Partner Telegram channels
+
+See [source acquisition](docs/sources.md) for the candidate sources and
+permission status. Once a public partner grants permission and adds the bot,
+discover its numeric chat ID, then set the optional allowlist locally:
+
+```powershell
+$env:TELEGRAM_PARTNER_CHAT_IDS = "-100PARTNER_ID"
+```
+
+Use a comma-separated list for several authorized channels. Keep the existing
+`TELEGRAM_SOURCE_CHAT_ID` for direct submissions. The output channel cannot
+be a source. Removing a partner ID prevents its queued jobs from being
+selected by the main pipeline or scheduler. The collector skips forwarded,
+protected or private partner posts and preserves the public original-post
+link for attribution. Existing databases migrate automatically.
+
+Both the English template above and these Persian field names are supported:
+`عنوان شغلی`, `شرکت`, `شهر`, `مهلت`, `لینک درخواست`.
+Use a Gregorian ISO date (YYYY-MM-DD, Persian or ASCII digits) and an HTTP(S)
+application link. Unstructured posts and missing deadlines are not inferred.
+Only enable approved partners; no external source has been connected yet.
 
 ## Automated scheduling
 
