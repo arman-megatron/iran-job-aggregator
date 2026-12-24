@@ -5,7 +5,7 @@ from storage.database import mark_published
 
 
 def format_job(job):
-    job_id, title, company, city, expires_at, source, application_url = job
+    job_id, title, company, city, expires_at, source, application_url, origin_url = job
 
     message = (
         f"[TEST CHANNEL]\n\n"
@@ -18,6 +18,9 @@ def format_job(job):
 
     if application_url:
         message += f"\nApply: {application_url}"
+
+    if origin_url:
+        message += f"\nOriginal post: {origin_url}"
 
     return message
 
