@@ -45,14 +45,29 @@ def ingest_jobs(jobs, db_path="jobs.db"):
                 stats["expired"] += 1
                 continue
 
+            # A Telegram repost has a new message ID but may have identical
+            # job details. Check stored rows (including published jobs)
+            # atomically with the insert, without deleting existing records.
+            fields = dict(zip(
+                ("source", "source_id", "title", "company", "city",
+                 "expires_at", "application_url"), job, strict=True
+            ))
             cursor = db.execute("""
                 INSERT INTO jobs (
                     source, source_id, title,
                     company, city, expires_at, application_url
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                SELECT :source, :source_id, :title,
+                       :company, :city, :expires_at, :application_url
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM jobs
+                    WHERE :source = 'telegram' AND source = :source
+                    AND title = :title AND company = :company
+                    AND city IS :city AND expires_at = :expires_at
+                    AND application_url IS :application_url
+                )
                 ON CONFLICT(source, source_id) DO NOTHING
-            """, job)
+            """, fields)
 
             if cursor.rowcount == 1:
                 stats["inserted"] += 1
