@@ -111,6 +111,33 @@ Check the test channel and database before restarting after a failed send or
 an interruption during publication. Exactly-once delivery is not guaranteed.
 A finite run exits nonzero if any intake cycle fails.
 
+## Browser-based job inspection (optional)
+
+Playwright renders JavaScript and extracts structured `JobPosting` JSON-LD
+metadata from a single job-detail page. It does not publish or write to SQLite.
+Install only if you need browser inspection:
+
+```powershell
+python -m pip install -r requirements-web.txt
+python -m playwright install chromium
+python -m collectors.web_page --demo
+```
+
+The synthetic demo inserts its structured metadata with JavaScript after
+page load. It should show one job: Junior Data Analyst at Example Company.
+For an authorized job-detail page, use:
+
+```powershell
+python -m collectors.web_page --url "https://example.com/job/1"
+```
+
+Replace the example URL with a permitted, actual job-detail URL. Add
+`--headed` to see the browser. The tool does not bypass login, access
+restrictions or anti-bot controls, and does not crawl listing pages.
+A missing deadline stays null; a page without JobPosting metadata needs
+a source-specific parser. This is a preview-only prototype, not a connected
+external job source. Review [source permissions](docs/sources.md).
+
 ## Status
 
 Demo and CSV ingestion, SQLite storage, and test-channel publishing work.
