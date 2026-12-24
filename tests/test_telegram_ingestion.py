@@ -7,7 +7,7 @@ from unittest.mock import patch, Mock
 
 from collectors.telegram_channel import TelegramCollector, parse_channel_post
 from main import ingest_telegram_source
-from storage.database import initialize_database, get_pending_jobs
+from storage.database import initialize_database, get_pending_jobs, mark_published
 
 
 def channel_post(chat_id=-100123, message_id=7):
@@ -74,6 +74,40 @@ class TestTelegramIngestion(unittest.TestCase):
         request.side_effect = [updates, [], updates, []]
         self.assertEqual(ingest_telegram_source(self.collector, self.db)["inserted"], 1)
         self.assertEqual(ingest_telegram_source(self.collector, self.db)["duplicate"], 1)
+
+    @patch("collectors.telegram_channel.telegram_request")
+    def test_identical_reposts_in_same_batch(self, request):
+        request.side_effect = [[
+            {"update_id": 10, "channel_post": channel_post(message_id=7)},
+            {"update_id": 11, "channel_post": channel_post(message_id=8)},
+        ], []]
+        stats = ingest_telegram_source(self.collector, self.db)
+        self.assertEqual(stats, {"inserted": 1, "duplicate": 1, "expired": 0})
+        self.assertEqual(len(get_pending_jobs(self.db, "telegram")), 1)
+
+    @patch("collectors.telegram_channel.telegram_request")
+    def test_repost_after_publication(self, request):
+        request.side_effect = [
+            [{"update_id": 10, "channel_post": channel_post(message_id=7)}], [],
+            [{"update_id": 11, "channel_post": channel_post(message_id=8)}], [],
+        ]
+        ingest_telegram_source(self.collector, self.db)
+        mark_published(get_pending_jobs(self.db, "telegram")[0][0], self.db)
+        stats = ingest_telegram_source(self.collector, self.db)
+        self.assertEqual(stats["duplicate"], 1)
+        self.assertEqual(get_pending_jobs(self.db, "telegram"), [])
+
+    @patch("collectors.telegram_channel.telegram_request")
+    def test_different_application_urls_remain_distinct(self, request):
+        other = channel_post(message_id=8)
+        other["text"] = other["text"].replace("/careers/3", "/careers/4")
+        request.side_effect = [[
+            {"update_id": 10, "channel_post": channel_post()},
+            {"update_id": 11, "channel_post": other},
+        ], []]
+        stats = ingest_telegram_source(self.collector, self.db)
+        self.assertEqual(stats["inserted"], 2)
+        self.assertEqual(len(get_pending_jobs(self.db, "telegram")), 2)
 
     @patch("main.ingest_jobs", side_effect=RuntimeError("Database unavailable"))
     def test_failed_storage_does_not_acknowledge(self, _):
