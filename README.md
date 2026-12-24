@@ -58,17 +58,43 @@ including previously published jobs. Existing database records are not deleted.
 Near-duplicate and cross-source matching are not implemented. Use a single
 running consumer and the same database for
 this bot. Each run processes at most 100 updates. Telegram retains
-unconsumed updates for up to 24 hours, so continuous scheduling is a future task.
+unconsumed updates for up to 24 hours.
 Only the configured intake channel and structured text posts are processed.
 Other updates are ignored and malformed intake posts are reported and skipped.
+
+## Automated scheduling
+
+Use the same bot environment variables as above and run from the project root.
+The scheduler uses Python's standard library and runs one cycle at a time,
+starting immediately and waiting 300 seconds after each cycle by default.
+
+```powershell
+python scheduler.py --interval 15 --cycles 2 --publish
+python scheduler.py --publish
+```
+
+The first command is a short test; the second runs continuously. Omit
+`--publish` to collect and store jobs without sending messages. Use
+`--db` to select the database (default: `jobs.db`), and Ctrl+C to stop.
+Do not run another scheduler, collector or discovery script concurrently
+with this bot. Keep the computer awake and the terminal running.
+
+Timestamped logs appear in the terminal and `logs/scheduler.log`
+(rotated at 1 MB, retaining three backups). Intake failures are retried
+on the next scheduled cycle; publication failures stop the scheduler for
+manual review because a send may have succeeded without a recorded response.
+Check the test channel and database before restarting after a failed send or
+an interruption during publication. Exactly-once delivery is not guaranteed.
+A finite run exits nonzero if any intake cycle fails.
 
 ## Status
 
 Demo and CSV ingestion, SQLite storage, and test-channel publishing work.
-Telegram intake is implemented and covered by automated tests; live
-intake needs verification against the configured private channels.
+Telegram intake and exact-content duplicate detection have passed automated
+and live private-channel tests. Local scheduling is implemented; its live
+acceptance test is pending.
 Third-party sources require source-specific integration and review of
-their reuse terms. Scheduling, monitoring and deployment are planned.
+their reuse terms. Production monitoring and deployment are planned.
 
 ## Stack
 
