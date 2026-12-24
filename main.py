@@ -2,6 +2,7 @@ import argparse
 
 from collectors.demo import collect_demo_jobs
 from collectors.csv_file import collect_csv_jobs
+from collectors.telegram_channel import TelegramCollector
 
 from storage.database import (
     initialize_database,
@@ -12,25 +13,39 @@ from storage.database import (
 from publishers.telegram import publish_jobs, format_job
 
 
+def ingest_telegram_source(collector, db_path):
+    batch = collector.collect()
+    stats = ingest_jobs(batch.jobs, db_path)
+    collector.acknowledge(batch.next_offset)
+    print("Malformed intake messages skipped:", batch.skipped)
+    return stats
+
+
 def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
 
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--db", default="jobs.db")
-    parser.add_argument("--csv")
+    sources = parser.add_mutually_exclusive_group()
+    sources.add_argument("--csv")
+    sources.add_argument("--telegram", action="store_true")
 
     args = parser.parse_args()
-
     initialize_database(args.db)
 
-    if args.csv:
-        jobs = collect_csv_jobs(args.csv)
-        source = "direct"
+    if args.telegram:
+        collector = TelegramCollector.from_environment()
+        stats = ingest_telegram_source(collector, args.db)
+        source = "telegram"
     else:
-        jobs = collect_demo_jobs()
-        source = "demo"
+        if args.csv:
+            jobs = collect_csv_jobs(args.csv)
+            source = "direct"
+        else:
+            jobs = collect_demo_jobs()
+            source = "demo"
 
-    stats = ingest_jobs(jobs, args.db)
+        stats = ingest_jobs(jobs, args.db)
 
     print("Ingestion results:", stats)
 
