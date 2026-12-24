@@ -14,10 +14,21 @@ def initialize_database(db_path="jobs.db"):
                 company TEXT NOT NULL,
                 city TEXT,
                 expires_at TEXT NOT NULL,
+                application_url TEXT,
                 is_published INTEGER NOT NULL DEFAULT 0,
                 UNIQUE(source, source_id)
             )
         """)
+
+        columns = {
+            row[1] for row in db.execute("PRAGMA table_info(jobs)")
+        }
+
+        if "application_url" not in columns:
+            db.execute(
+                "ALTER TABLE jobs ADD COLUMN application_url TEXT"
+            )
+
         db.commit()
 
 
@@ -37,9 +48,9 @@ def ingest_jobs(jobs, db_path="jobs.db"):
             cursor = db.execute("""
                 INSERT INTO jobs (
                     source, source_id, title,
-                    company, city, expires_at
+                    company, city, expires_at, application_url
                 )
-                VALUES (?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(source, source_id) DO NOTHING
             """, job)
 
@@ -53,16 +64,17 @@ def ingest_jobs(jobs, db_path="jobs.db"):
     return stats
 
 
-def get_pending_jobs(db_path="jobs.db"):
+def get_pending_jobs(db_path="jobs.db", source="demo"):
     with closing(sqlite3.connect(db_path)) as db:
         return db.execute("""
-            SELECT id, title, company, city, expires_at
+            SELECT id, title, company, city,
+                   expires_at, source, application_url
             FROM jobs
             WHERE is_published = 0
             AND expires_at >= ?
-            AND source = 'demo'
+            AND source = ?
             ORDER BY id
-        """, (date.today().isoformat(),)).fetchall()
+        """, (date.today().isoformat(), source)).fetchall()
 
 
 def mark_published(job_id, db_path="jobs.db"):
