@@ -49,7 +49,9 @@ def main():
 
     print("Ingestion results:", stats)
 
-    pending_jobs = get_pending_jobs(args.db, source)
+    pending_jobs = get_pending_jobs(
+        args.db, source, collector.source_chat_ids if args.telegram else None
+    )
 
     print("Pending jobs:", len(pending_jobs))
 
