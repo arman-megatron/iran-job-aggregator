@@ -17,6 +17,7 @@ EMPTY = {"inserted": 0, "duplicate": 0, "expired": 0}
 class TestScheduler(unittest.TestCase):
     def setUp(self):
         self.collector = Mock()
+        self.collector.source_chat_ids = frozenset({-100123})
         self.ingest = self.start_patch("ingest_telegram_source", return_value=STATS)
         self.pending = self.start_patch("get_pending_jobs", return_value=[("job",)])
         self.publish = self.start_patch("publish_jobs", return_value=1)
@@ -31,7 +32,7 @@ class TestScheduler(unittest.TestCase):
         result = scheduler.run_scheduler(self.collector, "test.db", 15, cycles=1)
         self.assertEqual(result, 0)
         self.ingest.assert_called_once_with(self.collector, "test.db")
-        self.pending.assert_called_once_with("test.db", "telegram")
+        self.pending.assert_called_once_with("test.db", "telegram", self.collector.source_chat_ids)
         self.publish.assert_not_called()
         self.sleep.assert_not_called()
 

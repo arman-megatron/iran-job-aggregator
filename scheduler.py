@@ -51,7 +51,7 @@ def run_scheduler(collector, db_path, interval, publish=False, cycles=None):
             LOGGER.info("Cycle %s started", number)
             try:
                 stats = ingest_telegram_source(collector, db_path)
-                jobs = get_pending_jobs(db_path, "telegram")
+                jobs = get_pending_jobs(db_path, "telegram", collector.source_chat_ids)
             except (SystemExit, sqlite3.Error):
                 # The intake can safely be retried: stored jobs are deduplicated.
                 # Avoid logging exception details that may contain credentials.
