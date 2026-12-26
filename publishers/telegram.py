@@ -7,20 +7,22 @@ from storage.database import mark_published
 def format_job(job):
     job_id, title, company, city, expires_at, source, application_url, origin_url = job
 
+    source_label = source.removeprefix("web:")
     message = (
         f"[TEST CHANNEL]\n\n"
         f"Job Title: {title}\n"
         f"Company: {company}\n"
-        f"Location: {city}\n"
+        f"Location: {city or 'Not specified'}\n"
         f"Deadline: {expires_at}\n"
-        f"Source: {source}"
+        f"Source: {source_label}"
     )
 
     if application_url:
         message += f"\nApply: {application_url}"
 
     if origin_url:
-        message += f"\nOriginal post: {origin_url}"
+        label = "Original listing" if source.startswith("web:") else "Original post"
+        message += f"\n{label}: {origin_url}"
 
     return message
 

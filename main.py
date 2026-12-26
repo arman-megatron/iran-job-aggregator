@@ -3,6 +3,7 @@ import argparse
 from collectors.demo import collect_demo_jobs
 from collectors.csv_file import collect_csv_jobs
 from collectors.telegram_channel import TelegramCollector
+from collectors.web_jobs import collect_web_json, collect_web_url, current_web_jobs
 
 from storage.database import (
     initialize_database,
@@ -30,13 +31,43 @@ def main():
     sources.add_argument("--csv")
     sources.add_argument("--telegram", action="store_true")
 
+    sources.add_argument("--web-json", help="Import authorized job metadata from JSON.")
+    sources.add_argument("--web-url", help="Inspect and ingest one authorized job-detail URL.")
+    parser.add_argument("--authorized-web", action="store_true",
+                        help="Confirm permission to collect and redistribute this input.")
+    parser.add_argument("--headed", action="store_true", help="Show the browser for --web-url.")
+
     args = parser.parse_args()
+    web_mode = bool(args.web_json or args.web_url)
+    if web_mode and not args.authorized_web:
+        parser.error("Web ingestion requires --authorized-web.")
+    if args.authorized_web and not web_mode:
+        parser.error("--authorized-web requires --web-json or --web-url.")
+    if args.headed and not args.web_url:
+        parser.error("--headed requires --web-url.")
+
+    if web_mode:
+        try:
+            if args.web_json:
+                jobs, skipped = collect_web_json(args.web_json)
+            else:
+                jobs, skipped = collect_web_url(args.web_url, headed=args.headed)
+        except (OSError, ValueError, RuntimeError) as error:
+            parser.exit(1, f"Web ingestion failed: {error}\n")
+        except Exception as error:
+            parser.exit(1, f"Web ingestion failed ({type(error).__name__}).\n")
+        print("Invalid web records skipped:", skipped)
+        if not jobs:
+            parser.exit(1, "No valid web jobs; nothing stored or published.\n")
+
     initialize_database(args.db)
 
     if args.telegram:
         collector = TelegramCollector.from_environment()
         stats = ingest_telegram_source(collector, args.db)
         source = "telegram"
+    elif web_mode:
+        stats = ingest_jobs(jobs, args.db)
     else:
         if args.csv:
             jobs = collect_csv_jobs(args.csv)
@@ -49,9 +80,12 @@ def main():
 
     print("Ingestion results:", stats)
 
-    pending_jobs = get_pending_jobs(
-        args.db, source, collector.source_chat_ids if args.telegram else None
-    )
+    if web_mode:
+        pending_jobs = current_web_jobs(jobs, args.db, get_pending_jobs)
+    else:
+        pending_jobs = get_pending_jobs(
+            args.db, source, collector.source_chat_ids if args.telegram else None
+        )
 
     print("Pending jobs:", len(pending_jobs))
 

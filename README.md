@@ -138,12 +138,50 @@ A missing deadline stays null; a page without JobPosting metadata needs
 a source-specific parser. This is a preview-only prototype, not a connected
 external job source. Review [source permissions](docs/sources.md).
 
+## Authorized web ingestion
+
+The web bridge imports job metadata into SQLite and previews it by default.
+Run the offline synthetic acceptance test using a fresh local database:
+
+```powershell
+python main.py --web-json examples/web_jobs.json --authorized-web --db web_test.db
+```
+
+The example inserts one active listing, skips a URL duplicate and skips one
+expired listing. On a second run no new records are inserted, but the
+unpublished listing remains pending. With the existing private test channel
+configured, append `--publish` to send it; a subsequent run sends zero jobs.
+
+For a real job-detail URL **only when collection and republication are
+authorized** and the source permits this metadata format:
+
+```powershell
+python main.py --web-url "https://example.com/careers/1" --authorized-web
+```
+
+Replace the placeholder with a permitted URL. This mode uses Playwright.
+Alternatively, supply an authorized JSON export with the same fields as
+`examples/web_jobs.json`; this mode needs no browser. The confirmation flag
+does not itself establish permission. Jobvision and IranTalent are excluded.
+Jobinja and LinkedIn remain candidate sources, not enabled scrapers.
+
+The importer normalizes Gregorian ISO timestamps to their stated calendar
+date, requires title, company, deadline and listing URL, and keeps missing
+cities unknown. The source is the listing domain, with an original listing
+link rather than an invented direct application URL. Tracking parameters
+starting with `utm_` and URL fragments are removed for stable listing IDs.
+The same canonical URL is not reinserted. Changed records at existing URLs
+are not updated, and different URLs for the same vacancy may remain distinct.
+Only unchanged, unexpired pending jobs in the current input are eligible for
+publication. The scheduler still handles Telegram only; crawling listing
+pages, source-specific parsing and web scheduling are future work.
+
 ## Status
 
 Demo and CSV ingestion, SQLite storage, and test-channel publishing work.
 Telegram intake and exact-content duplicate detection have passed automated
-and live private-channel tests. Local scheduling is implemented; its live
-acceptance test is pending.
+and live private-channel tests. Local scheduling has passed a live private-channel test. Authorized web
+ingestion supports single job-detail URLs and local JSON snapshots.
 Third-party sources require source-specific integration and review of
 their reuse terms. Production monitoring and deployment are planned.
 
