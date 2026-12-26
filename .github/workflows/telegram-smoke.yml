@@ -1,0 +1,48 @@
+name: Telegram cloud smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/telegram-smoke.yml"
+  workflow_dispatch:
+    inputs:
+      publish_test:
+        description: "Send one labeled synthetic message to the private test channel"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-cloud-smoke
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Verify bot and private channels
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_SOURCE_CHAT_ID: ${{ secrets.TELEGRAM_SOURCE_CHAT_ID }}
+          SEND_TEST: ${{ github.event_name == 'push' || inputs.publish_test }}
+        shell: bash
+        run: |
+          if [[ "$SEND_TEST" == "true" ]]; then
+            python -m tools.telegram_smoke --publish-test
+          else
+            python -m tools.telegram_smoke
+          fi

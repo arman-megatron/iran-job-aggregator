@@ -199,6 +199,21 @@ still targets only the private test channel. The collector supports
 server-rendered HTML only; JavaScript-only pages and pagination require
 additional approved adapters. No real employer is enabled by default.
 
+## Cloud Telegram connectivity check
+
+The Telegram cloud smoke-test workflow uses repository Actions secrets
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `TELEGRAM_SOURCE_CHAT_ID`.
+It runs only on main when the workflow file changes, or by manual dispatch.
+The first kind of run sends one clearly labeled synthetic listing to the
+private test channel after checking bot authentication, distinct private
+channels, membership, posting rights and polling configuration. Manual runs
+default to read-only checks; opt in to a synthetic message if needed.
+No intake updates are consumed, no credentials are printed, and no database
+or job data is uploaded. Replaying within the temporary test database must
+send zero additional messages. Rerunning the workflow with publication
+enabled creates a fresh test database and can send another test message.
+This is a connectivity check, not a production scheduler or durable deployment.
+
 ## Status
 
 Demo and CSV ingestion, SQLite storage, and test-channel publishing work.
