@@ -9,10 +9,22 @@ content you own or can republish. Keep the original application link.
 | Source | Access route | Status |
 |---|---|---|
 | Direct employer submissions | Existing private intake | Available |
+| Employer career pages | Authorized first-party JobPosting metadata or employer-provided export | Candidate; reusable web bridge available |
 | Telegram channels | Bot API for approved partners or original employer submissions | Pending |
 | Jobinja | Clarify automated metadata/link redistribution with the site; limited noncommercial sharing exception exists | Conditional candidate; automation disabled |
 | LinkedIn | Approved integration or employer-provided first-party vacancy data | Candidate; not enabled |
 | Quera Jobs, Ponisha, Karlancer, Parscoders, BuildIran | Review terms and request suitable feeds | Pending |
+
+## Employer career page expansion
+
+Start with three to five employers with permitted, public structured vacancy
+data or an approved feed, then expand toward 20–50 employers. Reuse shared
+career-site templates and ATS (applicant tracking system) adapters where
+possible. Review permissions and actual metadata quality first. No separate
+paid infrastructure is planned for this pilot. The generic web bridge
+supports a single authorized job-detail URL or an authorized local JSON batch;
+source discovery, site-specific parsers and scheduled web ingestion are not
+yet implemented.
 
 ## Excluded from the MVP
 

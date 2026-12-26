@@ -1,0 +1,23 @@
+[
+  {
+    "title": "Synthetic Web Analyst",
+    "company": "Example Employer",
+    "city": "Tehran",
+    "deadline": "2099-12-31T23:59:00Z",
+    "source_url": "https://example.com/careers/analyst?utm_source=demo"
+  },
+  {
+    "title": "Synthetic Web Analyst",
+    "company": "Example Employer",
+    "city": "Tehran",
+    "deadline": "2099-12-31",
+    "source_url": "https://example.com/careers/analyst?utm_source=other"
+  },
+  {
+    "title": "Synthetic Expired Job",
+    "company": "Example Employer",
+    "city": "Tehran",
+    "deadline": "2000-01-01",
+    "source_url": "https://example.com/careers/expired"
+  }
+]
