@@ -55,8 +55,18 @@ Collection writes to SQLite even in preview mode. Updates are acknowledged
 only after successful ingestion. Repeated Telegram message IDs and exact
 matches of title, company, city, deadline and application URL are deduplicated,
 including previously published jobs. Existing database records are not deleted.
-Near-duplicate and cross-source matching are not implemented. Use a single
-running consumer and the same database for
+Cross-source matching requires normalized title, employer, city and deadline
+plus a shared specific application or origin URL. Tracking parameters starting
+with `utm_` are ignored for matching; meaningful queries and fragments are
+preserved. Missing fields, generic landing URLs and title-only matches are
+not sufficient. The first stored record and its attribution are retained;
+a later matching source is counted as a duplicate, not a separate pending
+job. Older databases migrate without deleting rows, and legacy cross-source
+duplicates of already-published rows are suppressed. This may leave a
+duplicate pending behind its first source until that source is processed.
+Fuzzy matching and provenance merging are not implemented; two distinct URLs
+for the same vacancy can still be stored separately. Use a single running
+consumer and the same database for
 this bot. Each run processes at most 100 updates. Telegram retains
 unconsumed updates for up to 24 hours.
 Only the configured intake and approved partner channels are processed;
@@ -171,7 +181,7 @@ cities unknown. The source is the listing domain, with an original listing
 link rather than an invented direct application URL. Tracking parameters
 starting with `utm_` and URL fragments are removed for stable listing IDs.
 The same canonical URL is not reinserted. Changed records at existing URLs
-are not updated, and different URLs for the same vacancy may remain distinct.
+are not updated, and different URLs for the same vacancy may remain distinct even with cross-source matching.
 Only unchanged, unexpired pending jobs in the current input are eligible for
 publication. The scheduler still handles Telegram only; crawling listing
 pages, source-specific parsing and web scheduling are future work.

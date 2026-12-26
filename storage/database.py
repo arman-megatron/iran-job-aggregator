@@ -2,9 +2,21 @@ import sqlite3
 from datetime import date
 from contextlib import closing
 
+from storage.dedup import fingerprints
+
+
+# Match either application or origin URL, but only across different sources.
+# NULL fingerprints never match; no missing-data or title-only inference.
+_CROSS_MATCH = """
+    other.source <> jobs.source
+    AND (other.application_fingerprint IN (jobs.application_fingerprint, jobs.origin_fingerprint)
+         OR other.origin_fingerprint IN (jobs.application_fingerprint, jobs.origin_fingerprint))
+"""
+
 
 def initialize_database(db_path="jobs.db"):
     with closing(sqlite3.connect(db_path)) as db:
+        db.execute("BEGIN IMMEDIATE")
         db.execute("""
             CREATE TABLE IF NOT EXISTS jobs (
                 id INTEGER PRIMARY KEY,
@@ -33,6 +45,25 @@ def initialize_database(db_path="jobs.db"):
         if "origin_url" not in columns:
             db.execute("ALTER TABLE jobs ADD COLUMN origin_url TEXT")
 
+        # Atomic migration: fingerprint historical records without deleting
+        # them or altering their original metadata/publication status.
+        needs_backfill = False
+        for column in ("application_fingerprint", "origin_fingerprint"):
+            if column not in columns:
+                db.execute(f"ALTER TABLE jobs ADD COLUMN {column} TEXT")
+                needs_backfill = True
+        if needs_backfill:
+            rows = db.execute("""
+                SELECT id, source, title, company, city, expires_at,
+                       application_url, origin_url FROM jobs
+            """).fetchall()
+            db.executemany("""
+                UPDATE jobs SET application_fingerprint = ?, origin_fingerprint = ?
+                WHERE id = ?
+            """, [(*fingerprints(*row[1:]), row[0]) for row in rows])
+        db.execute("CREATE INDEX IF NOT EXISTS idx_jobs_application_fp ON jobs(application_fingerprint)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_jobs_origin_fp ON jobs(origin_fingerprint)")
+
         db.commit()
 
 
@@ -58,19 +89,31 @@ def ingest_jobs(jobs, db_path="jobs.db"):
                 ("source", "source_id", "title", "company", "city",
                  "expires_at", "application_url", "origin_url"), job, strict=True
             ))
+            fields["application_fingerprint"], fields["origin_fingerprint"] = fingerprints(
+                fields["source"], fields["title"], fields["company"], fields["city"],
+                fields["expires_at"], fields["application_url"], fields["origin_url"]
+            )
             cursor = db.execute("""
                 INSERT INTO jobs (
                     source, source_id, title,
-                    company, city, expires_at, application_url, origin_url
+                    company, city, expires_at, application_url, origin_url,
+                    application_fingerprint, origin_fingerprint
                 )
                 SELECT :source, :source_id, :title,
-                       :company, :city, :expires_at, :application_url, :origin_url
+                       :company, :city, :expires_at, :application_url, :origin_url,
+                       :application_fingerprint, :origin_fingerprint
                 WHERE NOT EXISTS (
                     SELECT 1 FROM jobs
                     WHERE :source = 'telegram' AND source = :source
                     AND title = :title AND company = :company
                     AND city IS :city AND expires_at = :expires_at
                     AND application_url IS :application_url
+                )
+                AND NOT EXISTS (
+                    SELECT 1 FROM jobs
+                    WHERE source <> :source
+                    AND (application_fingerprint IN (:application_fingerprint, :origin_fingerprint)
+                         OR origin_fingerprint IN (:application_fingerprint, :origin_fingerprint))
                 )
                 ON CONFLICT(source, source_id) DO NOTHING
             """, fields)
@@ -107,8 +150,25 @@ def get_pending_jobs(db_path="jobs.db", source="demo", allowed_chat_ids=None):
             AND expires_at >= ?
             AND source = ?
             {source_filter}
+            AND NOT EXISTS (
+                SELECT 1 FROM jobs AS other
+                WHERE other.is_published = 1 AND ({_CROSS_MATCH})
+            )
             ORDER BY id
         """, params).fetchall()
+
+
+def is_pending_for_publication(job_id, db_path="jobs.db"):
+    """Recheck a queued row immediately before sending (including legacy rows)."""
+    with closing(sqlite3.connect(db_path)) as db:
+        return db.execute(f"""
+            SELECT 1 FROM jobs
+            WHERE id = ? AND is_published = 0 AND expires_at >= ?
+            AND NOT EXISTS (
+                SELECT 1 FROM jobs AS other
+                WHERE other.is_published = 1 AND ({_CROSS_MATCH})
+            )
+        """, (job_id, date.today().isoformat())).fetchone() is not None
 
 
 def mark_published(job_id, db_path="jobs.db"):
