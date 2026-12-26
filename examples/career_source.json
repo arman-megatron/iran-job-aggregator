@@ -1,0 +1,8 @@
+{
+  "authorized": false,
+  "permission_reference": "",
+  "directory_url": "https://example.com/careers",
+  "detail_path_prefix": "/careers/jobs/",
+  "max_jobs": 10,
+  "delay_seconds": 3
+}

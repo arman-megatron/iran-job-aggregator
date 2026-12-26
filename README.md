@@ -176,12 +176,36 @@ Only unchanged, unexpired pending jobs in the current input are eligible for
 publication. The scheduler still handles Telegram only; crawling listing
 pages, source-specific parsing and web scheduling are future work.
 
+## Authorized career-directory discovery
+
+Use the reusable directory adapter for an employer or partner that explicitly
+permits automated collection and reuse. Copy `examples/career_source.json`
+to `data/career_source.json`; the example is deliberately disabled. Set the
+authorized HTTPS career listing URL, exact detail path prefix, permission
+reference, and agreed limits. Keep actual permission records in private
+storage, not Git. Mark authorized only after permission is verified.
+
+```powershell
+python main.py --web-directory data/career_source.json --authorized-web
+```
+
+Discovery reads the listing page and up to 20 detail pages sequentially,
+honors robots.txt and configured delays (minimum three seconds), restricts
+links to the same origin and configured path, and aborts on access failure.
+It neither follows redirects nor logs in. Missing or ambiguous JobPosting
+metadata is skipped; a deadline is required. The existing SQLite storage
+and publication rules apply. Preview is the default; optional `--publish`
+still targets only the private test channel. The collector supports
+server-rendered HTML only; JavaScript-only pages and pagination require
+additional approved adapters. No real employer is enabled by default.
+
 ## Status
 
 Demo and CSV ingestion, SQLite storage, and test-channel publishing work.
 Telegram intake and exact-content duplicate detection have passed automated
 and live private-channel tests. Local scheduling has passed a live private-channel test. Authorized web
-ingestion supports single job-detail URLs and local JSON snapshots.
+ingestion supports single job-detail URLs, local JSON snapshots and bounded
+career-directory discovery.
 Third-party sources require source-specific integration and review of
 their reuse terms. Production monitoring and deployment are planned.
 

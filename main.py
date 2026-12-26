@@ -4,6 +4,7 @@ from collectors.demo import collect_demo_jobs
 from collectors.csv_file import collect_csv_jobs
 from collectors.telegram_channel import TelegramCollector
 from collectors.web_jobs import collect_web_json, collect_web_url, current_web_jobs
+from collectors.web_directory import collect_web_directory
 
 from storage.database import (
     initialize_database,
@@ -33,16 +34,17 @@ def main():
 
     sources.add_argument("--web-json", help="Import authorized job metadata from JSON.")
     sources.add_argument("--web-url", help="Inspect and ingest one authorized job-detail URL.")
+    sources.add_argument("--web-directory", help="Discover authorized job links using a local source config.")
     parser.add_argument("--authorized-web", action="store_true",
                         help="Confirm permission to collect and redistribute this input.")
     parser.add_argument("--headed", action="store_true", help="Show the browser for --web-url.")
 
     args = parser.parse_args()
-    web_mode = bool(args.web_json or args.web_url)
+    web_mode = bool(args.web_json or args.web_url or args.web_directory)
     if web_mode and not args.authorized_web:
         parser.error("Web ingestion requires --authorized-web.")
     if args.authorized_web and not web_mode:
-        parser.error("--authorized-web requires --web-json or --web-url.")
+        parser.error("--authorized-web requires a web ingestion mode.")
     if args.headed and not args.web_url:
         parser.error("--headed requires --web-url.")
 
@@ -50,6 +52,9 @@ def main():
         try:
             if args.web_json:
                 jobs, skipped = collect_web_json(args.web_json)
+            elif args.web_directory:
+                jobs, skipped, discovered = collect_web_directory(args.web_directory)
+                print("Discovered detail URLs:", discovered)
             else:
                 jobs, skipped = collect_web_url(args.web_url, headed=args.headed)
         except (OSError, ValueError, RuntimeError) as error:

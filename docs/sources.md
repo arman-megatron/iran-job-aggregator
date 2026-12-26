@@ -23,8 +23,9 @@ career-site templates and ATS (applicant tracking system) adapters where
 possible. Review permissions and actual metadata quality first. No separate
 paid infrastructure is planned for this pilot. The generic web bridge
 supports a single authorized job-detail URL or an authorized local JSON batch;
-source discovery, site-specific parsers and scheduled web ingestion are not
-yet implemented.
+bounded, same-origin career-directory discovery is available for authorized
+server-rendered sites. Site-specific parsers, JavaScript-only directory
+discovery and scheduled web ingestion are not yet implemented.
 
 ## Excluded from the MVP
 
