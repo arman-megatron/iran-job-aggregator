@@ -10,7 +10,8 @@ from collectors.telegram_channel import TelegramCollector
 from collectors.web_directory import DirectorySource, PublicFetcher, collect_directory
 from collectors.web_jobs import current_web_jobs
 from main import ingest_telegram_source
-from publishers.telegram import publish_jobs
+from publishers.telegram import publish_jobs, format_job
+from publishers.production import eligible_for_publication
 from storage.connection import CLOUD_DB
 from storage.database import initialize_database, ingest_jobs, get_pending_jobs
 from storage.publication import PublicationReviewRequired, require_no_uncertain_publication
@@ -42,7 +43,7 @@ def fetch_directory(source):
         return collect_directory(source, PublicFetcher(session))
 
 
-def run_cycle(collector, sources, db_path, publish=False):
+def run_cycle(collector, sources, db_path, publish=False, production=False):
     initialize_database(db_path)
     if publish:
         require_no_uncertain_publication(db_path)
@@ -66,9 +67,16 @@ def run_cycle(collector, sources, db_path, publish=False):
 
     # Multiple configured paths can return the same stored listing.
     pending = list({job[0]: job for job in pending}.values())
+    if production:
+        before = len(pending)
+        pending = [job for job in pending if eligible_for_publication(job) and len(format_job(job, True).encode("utf-16-le")) // 2 <= 4000]
+        print(f"Public eligibility exclusions: {before - len(pending)}", flush=True)
     print(f"Total eligible jobs: {len(pending)}", flush=True)
     if publish:
-        count = publish_jobs(pending[:MAX_PUBLICATIONS], db_path)
+        if production:
+            count = publish_jobs(pending[:MAX_PUBLICATIONS], db_path, production=True)
+        else:
+            count = publish_jobs(pending[:MAX_PUBLICATIONS], db_path)
         print(f"Published jobs: {count}", flush=True)
     else:
         print("Preview mode: no messages sent", flush=True)
@@ -78,13 +86,14 @@ def run_cycle(collector, sources, db_path, publish=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--production", action="store_true")
     args = parser.parse_args()
     try:
         # Validate all configuration before consuming any Telegram updates.
         sources = configured_web_sources(os.getenv("AUTHORIZED_WEB_SOURCES_JSON"))
-        collector = TelegramCollector.from_environment(quiet=True)
-        verify_connection()
-        return run_cycle(collector, sources, CLOUD_DB, args.publish)
+        collector = TelegramCollector.from_environment(quiet=True, production=args.production)
+        verify_connection(production=args.production)
+        return run_cycle(collector, sources, CLOUD_DB, args.publish, args.production)
     except PublicationReviewRequired:
         print("Publication paused: review unresolved publication attempts before resuming.", flush=True)
         return 1

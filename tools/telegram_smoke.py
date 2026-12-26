@@ -8,14 +8,18 @@ from tempfile import TemporaryDirectory
 
 from clients.telegram_api import telegram_request
 from publishers.telegram import publish_jobs
+from publishers.production import production_settings, verify_public_destination
 from storage.database import initialize_database, ingest_jobs, get_pending_jobs
 
 
-def verify_connection():
+def verify_connection(production=False):
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     try:
-        intake = int(os.environ["TELEGRAM_SOURCE_CHAT_ID"])
-        output = int(os.environ["TELEGRAM_CHAT_ID"])
+        if production:
+            intake, output, _ = production_settings()
+        else:
+            intake = int(os.environ["TELEGRAM_SOURCE_CHAT_ID"])
+            output = int(os.environ["TELEGRAM_CHAT_ID"])
     except (KeyError, ValueError):
         raise SystemExit("Missing or invalid Telegram channel configuration.") from None
     if not token or intake >= 0 or output >= 0 or intake == output:
@@ -26,7 +30,13 @@ def verify_connection():
         raise SystemExit("Telegram bot identity could not be verified.")
     print("Bot authentication: OK", flush=True)
 
-    for label, chat_id in (("Intake", intake), ("Destination", output)):
+    if production:
+        verify_public_destination(token)
+        channels = (("Intake", intake),)
+        print("Public destination access: OK", flush=True)
+    else:
+        channels = (("Intake", intake), ("Destination", output))
+    for label, chat_id in channels:
         chat = telegram_request(token, "getChat", {"chat_id": chat_id})
         if (chat.get("id") != chat_id or chat.get("type") != "channel"
                 or chat.get("username") or chat.get("active_usernames")):

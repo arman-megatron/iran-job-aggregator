@@ -53,24 +53,25 @@ def parse_channel_post(post):
 
 
 class TelegramCollector:
-    def __init__(self, token, source_chat_id, partner_chat_ids=(), quiet=False):
+    def __init__(self, token, source_chat_id, partner_chat_ids=(), quiet=False, production=False):
         self.token = token
         self.quiet = quiet
+        self.production = production
         self.source_chat_id = source_chat_id
         self.partner_chat_ids = frozenset(partner_chat_ids) - {source_chat_id}
         self.source_chat_ids = self.partner_chat_ids | {source_chat_id}
 
     @classmethod
-    def from_environment(cls, quiet=False):
+    def from_environment(cls, quiet=False, production=False):
         token = os.getenv("TELEGRAM_BOT_TOKEN")
-        source = os.getenv("TELEGRAM_SOURCE_CHAT_ID")
+        source = os.getenv("TELEGRAM_PRODUCTION_SOURCE_CHAT_ID" if production else "TELEGRAM_SOURCE_CHAT_ID")
 
         if not token or not source:
             raise SystemExit("Set TELEGRAM_BOT_TOKEN and TELEGRAM_SOURCE_CHAT_ID.")
 
         try:
             source_id = int(source)
-            destination = os.getenv("TELEGRAM_CHAT_ID")
+            destination = os.getenv("TELEGRAM_PRODUCTION_CHAT_ID" if production else "TELEGRAM_CHAT_ID")
             raw_partners = os.getenv("TELEGRAM_PARTNER_CHAT_IDS", "").strip()
             partners = {int(value.strip()) for value in raw_partners.split(",")} if raw_partners else set()
             sources = partners | {source_id}
@@ -81,7 +82,7 @@ class TelegramCollector:
         except ValueError:
             raise SystemExit("Telegram channel IDs must be negative numeric IDs.") from None
 
-        return cls(token, source_id, partners, quiet=quiet)
+        return cls(token, source_id, partners, quiet=quiet, production=production)
 
     def collect(self):
         updates = telegram_request(self.token, "getUpdates", {
@@ -99,6 +100,9 @@ class TelegramCollector:
                 continue
 
             try:
+                if (self.production and post["chat"]["id"] == self.source_chat_id
+                        and "Publish: yes" not in (post.get("text") or "").splitlines()):
+                    raise ValueError("Direct submission requires explicit publication approval")
                 job = parse_channel_post(post)
                 chat = post["chat"]
                 if chat["id"] in self.partner_chat_ids:
