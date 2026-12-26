@@ -20,6 +20,8 @@ class TestListingLinks(unittest.TestCase):
         self.assertEqual(listing_link("https://t.me/s/CE_Job/123?single")[1], "https://t.me/ce_job/123")
         self.assertEqual(listing_link("https://www.linkedin.com/jobs/view/analyst-123?trk=x")[1],
                          "https://www.linkedin.com/jobs/view/123")
+        self.assertEqual(listing_link("https://www.linkedin.com/feed/update/urn:li:activity:123/?trk=x")[0],
+                         "linkedin:post:123")
         self.assertEqual(listing_link("https://www.linkedin.com/posts/employer_hiring-activity-123-xyz")[0],
                          "linkedin:post:123")
 
