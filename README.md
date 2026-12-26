@@ -314,3 +314,25 @@ is opt-in and additional authorized sources are pending.
 ## Stack
 
 Python, Requests, SQLite, Telegram Bot API, unittest.
+
+### Curated vacancy links (production)
+
+The primary source roster is Jobinja, LinkedIn and the nine selected public
+Telegram channels. Share individual, currently relevant original vacancy links
+in the private production intake, after checking the source and sharing
+conditions. No source-admin outreach is necessary for ordinary permitted links.
+Example format (replace with actual verified links):
+
+```text
+Publish: yes
+Link: https://t.me/ce_job/123
+```
+
+One to ten links per message; the scheduled production cycle publishes each
+unique listing once with source attribution. The one-day expiry field is an
+internal queue freshness window, not a vacancy deadline. The system does not
+fetch or reproduce external listing text; native Telegram link previews may
+be available. Link discovery is curated, not automated. LinkedIn and Telegram
+automated bulk scraping are not enabled. Jobinja's reuse exception is not
+treated as blanket permission to scrape or reformat its listings. Jobvision
+and IranTalent remain excluded. Employer career sites are deferred.

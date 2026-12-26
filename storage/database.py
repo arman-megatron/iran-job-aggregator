@@ -144,7 +144,7 @@ def ingest_jobs(jobs, db_path="jobs.db"):
 def get_pending_jobs(db_path="jobs.db", source="demo", allowed_chat_ids=None):
     params = [date.today().isoformat(), source]
     source_filter = ""
-    if source == "telegram" and allowed_chat_ids is not None:
+    if source in ("telegram", "curated-link") and allowed_chat_ids is not None:
         ids = sorted(str(chat_id) for chat_id in allowed_chat_ids)
         if not ids:
             return []

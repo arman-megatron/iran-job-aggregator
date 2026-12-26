@@ -5,6 +5,7 @@ from datetime import date
 from urllib.parse import urlparse
 
 from clients.telegram_api import telegram_request
+from collectors.listing_links import parse_curated_links
 
 
 @dataclass(frozen=True)
@@ -103,6 +104,10 @@ class TelegramCollector:
                 if (self.production and post["chat"]["id"] == self.source_chat_id
                         and "Publish: yes" not in (post.get("text") or "").splitlines()):
                     raise ValueError("Direct submission requires explicit publication approval")
+                if (self.production and post["chat"]["id"] == self.source_chat_id
+                        and any(line.startswith("Link:") for line in (post.get("text") or "").splitlines())):
+                    jobs.extend(parse_curated_links(post))
+                    continue
                 job = parse_channel_post(post)
                 chat = post["chat"]
                 if chat["id"] in self.partner_chat_ids:
