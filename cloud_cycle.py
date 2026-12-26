@@ -52,6 +52,11 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
     pending = get_pending_jobs(db_path, "telegram", collector.source_chat_ids)
     print(f"Telegram: {stats}; pending: {len(pending)}", flush=True)
 
+    if production:
+        links = get_pending_jobs(db_path, "curated-link", {collector.source_chat_id})
+        print(f"Curated links pending: {len(links)}", flush=True)
+        pending.extend(links)
+
     source_failure = False
     for index, source in enumerate(sources, 1):
         try:

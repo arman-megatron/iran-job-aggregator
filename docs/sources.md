@@ -87,3 +87,20 @@ The admin must add the bot to the source channel. The bot reads only new posts
 from approved channels where it is a member, not arbitrary history.
 Only original, structured posts from public partner channels are supported.
 Do not enable a partner ID before agreeing on permissions and the data format.
+
+## Current launch policy: curated original links
+
+Primary sources only: Jobinja, LinkedIn and the nine Telegram channels above.
+Ordinary permitted sharing of individual original links does not require a
+partner integration. Do not contact source administrators on the owner's
+behalf. Keep the partner adapter dormant unless specifically authorized;
+the owner reserves all external account messaging for explicit approval.
+
+Use direct vacancy links, not copied descriptions or bulk automated extraction.
+LinkedIn's User Agreement §8.2 prohibits scraping and unauthorized copying;
+Telegram's general terms restrict data scraping. Jobinja's attribution
+condition is not a blanket license for transformed or commercial republication.
+See [Telegram terms](https://telegram.org/tos). Regional accessibility does
+not establish permission to extract data. Link eligibility only validates the
+URL format; an editor must check the listing and sharing conditions before
+submitting. New employer websites remain a future expansion.

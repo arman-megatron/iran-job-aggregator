@@ -1,5 +1,6 @@
 import os
 from clients.telegram_api import telegram_request
+from collectors.listing_links import listing_link
 
 from storage.connection import CLOUD_DB
 from publishers.production import verify_public_destination, eligible_for_publication
@@ -8,6 +9,12 @@ from storage.publication import claim_publication, complete_publication, require
 
 def format_job(job, production=False):
     job_id, title, company, city, expires_at, source, application_url, origin_url = job
+
+    if source == "curated-link":
+        _, url, label = listing_link(origin_url)
+        message = (f"فرصت شغلی | منبع: {label}\n\n{url}\n\n"
+                   "جزئیات، مهلت و وضعیت پذیرش را در آگهی اصلی بررسی کنید.")
+        return message if production else "[TEST CHANNEL]\n\n" + message
 
     source_label = source.removeprefix("web:")
     if production:

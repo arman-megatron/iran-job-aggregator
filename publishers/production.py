@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlsplit
 
 from clients.telegram_api import telegram_request
+from collectors.listing_links import listing_link
 
 
 def production_settings():
@@ -45,6 +46,13 @@ def verify_public_destination(token):
 def eligible_for_publication(job):
     """Reject synthetic/unlinked records before any irreversible public send."""
     _, title, company, city, _, source, application_url, origin_url = job
+    if source == "curated-link":
+        try:
+            _, canonical, _ = listing_link(origin_url)
+            return (canonical == origin_url and application_url is None
+                    and title == "Link-only vacancy" and company == "" and city is None)
+        except ValueError:
+            return False
     if source != "telegram" and not source.startswith("web:"):
         return False
     urls = [url for url in (application_url, origin_url) if url]
