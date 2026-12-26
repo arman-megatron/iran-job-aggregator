@@ -1,6 +1,6 @@
 # Source acquisition
 
-Status as of 2026-12-24: no external source is authorized or connected.
+Policy review: 2026-12-26. No external source is authorized or connected.
 The private intake channel accepts direct employer submissions; send only
 content you own or can republish. Keep the original application link.
 
@@ -8,21 +8,50 @@ content you own or can republish. Keep the original application link.
 
 | Source | Access route | Status |
 |---|---|---|
-| Jobvision | Request written permission and an official feed/API or authorized link syndication | Pending |
-| Jobinja | Request agreement for automated metadata/link redistribution; terms allow limited unchanged, attributed, noncommercial sharing | Pending |
-| IranTalent | Request written authorization for redistribution | Pending |
-| LinkedIn | Approved integration or employer-provided first-party vacancy data | Pending |
-| Quera Jobs, Ponisha, Karlancer, Parscoders, BuildIran | Review terms and request suitable feeds | Pending |
+| Direct employer submissions | Existing private intake | Available |
 | Telegram channels | Bot API for approved partners or original employer submissions | Pending |
+| Jobinja | Clarify automated metadata/link redistribution with the site; limited noncommercial sharing exception exists | Conditional candidate; automation disabled |
+| LinkedIn | Approved integration or employer-provided first-party vacancy data | Candidate; not enabled |
+| Quera Jobs, Ponisha, Karlancer, Parscoders, BuildIran | Review terms and request suitable feeds | Pending |
 
-Terms: [Jobvision](https://jobvision.ir/terms),
-[Jobinja](https://jobinja.ir/knowledge/job-seeker-faq/pages/job-seeker-tos),
-[IranTalent](https://www.irantalent.com/terms-and-conditions),
-[LinkedIn](https://www.linkedin.com/legal/user-agreement),
-[Telegram content licensing](https://telegram.org/tos/content-licensing).
+## Excluded from the MVP
 
-Contact: [Jobvision](https://jobvision.ir/contact-us) (info@jobvision.ir),
-[Jobinja](https://jobinja.ir/contact) (hi@jobinja.ir).
+| Source | Reason | Re-entry condition |
+|---|---|---|
+| Jobvision | Terms restrict copying, publication and extraction of substantial machine-readable data; warn of possible legal/criminal consequences. | Written permission |
+| IranTalent | Limited-license terms restrict copying, distribution and multi-user electronic storage; reserve civil or criminal action for violations. | Written permission |
+
+No source-specific scrapers for these two boards are planned without written
+authorization. Generic Playwright inspection remains a separate preview tool;
+technical access does not imply a right to redistribute.
+
+## Jobinja: conditional exception
+
+Both the employer and job-seeker terms permit unchanged, attributed,
+noncommercial informational use. They require source links when content is
+published on other websites/blogs, restrict commercial reuse and conversion
+without written permission, and state that no publishing license has been
+granted to date. The exception does not clearly authorize automated bulk
+extraction, reformatted Telegram posts, or a monetized aggregator.
+Keep Jobinja on the candidate list but do not enable automated collection or
+republication until its scope is confirmed in writing.
+
+The platforms' contract terms and statutory liability are distinct. Iran's
+Electronic Commerce Act, Articles 62 and 74, addresses protected works and
+penalties for infringement; whether it applies to particular job metadata
+requires case-specific legal assessment. No specific penalty for our proposed
+metadata-only workflow was established in this review.
+
+### Official sources
+
+- [Jobvision terms](https://jobvision.ir/terms) and [FAQ](https://jobvision.ir/faq)
+- [Jobinja job-seeker terms](https://jobinja.ir/knowledge/job-seeker-faq/pages/job-seeker-tos), [employer terms](https://jobinja.ir/knowledge/employer-faq/pages/employer-tos) and [FAQ](https://jobinja.ir/knowledge/job-seeker-faq)
+- [IranTalent terms](https://www.irantalent.com/terms-and-conditions) and [FAQ](https://www.irantalent.com/faq)
+- [Iran Electronic Commerce Act (WIPO Lex)](https://cdn.nestjs.wipolex.wji.prd.web1.wipo.int/wipolex/en/legislation/details/7711)
+- [LinkedIn terms](https://www.linkedin.com/legal/user-agreement)
+- [Telegram content licensing](https://telegram.org/tos/content-licensing)
+
+Contact: [Jobinja](https://jobinja.ir/contact) (hi@jobinja.ir).
 
 ## Telegram partner candidates
 
