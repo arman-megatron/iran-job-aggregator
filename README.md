@@ -224,6 +224,31 @@ send zero additional messages. Rerunning the workflow with publication
 enabled creates a fresh test database and can send another test message.
 This is a connectivity check, not a production scheduler or durable deployment.
 
+## Persistent cloud database (Turso)
+
+Local SQLite remains the default. Cloud mode is explicitly selected with
+`--db turso` and uses the optional official libSQL Python driver:
+
+```powershell
+python -m pip install -r requirements-cloud.txt
+python main.py --csv data/direct_jobs.csv --db turso
+```
+
+Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` securely in the environment
+or GitHub Actions secrets. Missing or invalid credentials fail closed;
+the application never falls back to a temporary database. Driver errors
+are sanitized before logging. Existing local databases remain unchanged.
+Do not start a second Telegram consumer or publish concurrently.
+
+The main-only Cloud storage smoke test uses two independent runners to
+initialize the remote schema, insert a synthetic job, simulate its
+publication state, verify persistence and same-/cross-source replay, then
+remove only its own synthetic record. No Telegram posts or local database
+files are uploaded. An interrupted test can leave a clearly labeled
+synthetic record. Production scheduling and migration of any existing
+local publication history are separate steps. Until that migration is
+reviewed, do not switch live consumers to the initially empty cloud DB.
+
 ## Status
 
 Demo and CSV ingestion, SQLite storage, and test-channel publishing work.
