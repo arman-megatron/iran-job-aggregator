@@ -93,7 +93,7 @@ def main():
                         help="Seconds to wait between cycles (default: 300).")
     parser.add_argument("--cycles", type=positive_int,
                         help="Stop after this many cycles (default: continuous).")
-    parser.add_argument("--db", default="jobs.db")
+    parser.add_argument("--db", default="jobs.db", help="Local SQLite path, or turso for configured cloud storage.")
     parser.add_argument("--publish", action="store_true",
                         help="Send messages to the existing private test channel.")
     args = parser.parse_args()

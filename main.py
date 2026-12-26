@@ -27,7 +27,7 @@ def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
 
     parser.add_argument("--publish", action="store_true")
-    parser.add_argument("--db", default="jobs.db")
+    parser.add_argument("--db", default="jobs.db", help="Local SQLite path, or turso for configured cloud storage.")
     sources = parser.add_mutually_exclusive_group()
     sources.add_argument("--csv")
     sources.add_argument("--telegram", action="store_true")

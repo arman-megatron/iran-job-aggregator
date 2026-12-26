@@ -1,8 +1,7 @@
-import sqlite3
 from datetime import date
-from contextlib import closing
 
 from storage.dedup import fingerprints
+from storage.connection import database_connection
 
 
 # Match either application or origin URL, but only across different sources.
@@ -15,7 +14,7 @@ _CROSS_MATCH = """
 
 
 def initialize_database(db_path="jobs.db"):
-    with closing(sqlite3.connect(db_path)) as db:
+    with database_connection(db_path) as db:
         db.execute("BEGIN IMMEDIATE")
         db.execute("""
             CREATE TABLE IF NOT EXISTS jobs (
@@ -34,7 +33,7 @@ def initialize_database(db_path="jobs.db"):
         """)
 
         columns = {
-            row[1] for row in db.execute("PRAGMA table_info(jobs)")
+            row[1] for row in db.execute("PRAGMA table_info(jobs)").fetchall()
         }
 
         if "application_url" not in columns:
@@ -57,10 +56,11 @@ def initialize_database(db_path="jobs.db"):
                 SELECT id, source, title, company, city, expires_at,
                        application_url, origin_url FROM jobs
             """).fetchall()
-            db.executemany("""
-                UPDATE jobs SET application_fingerprint = ?, origin_fingerprint = ?
-                WHERE id = ?
-            """, [(*fingerprints(*row[1:]), row[0]) for row in rows])
+            if rows:
+                db.executemany("""
+                    UPDATE jobs SET application_fingerprint = ?, origin_fingerprint = ?
+                    WHERE id = ?
+                """, [(*fingerprints(*row[1:]), row[0]) for row in rows])
         db.execute("CREATE INDEX IF NOT EXISTS idx_jobs_application_fp ON jobs(application_fingerprint)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_jobs_origin_fp ON jobs(origin_fingerprint)")
 
@@ -74,7 +74,8 @@ def ingest_jobs(jobs, db_path="jobs.db"):
         "expired": 0
     }
 
-    with closing(sqlite3.connect(db_path)) as db:
+    with database_connection(db_path) as db:
+        db.execute("BEGIN IMMEDIATE")
         for job in jobs:
             if date.fromisoformat(job[5]) < date.today():
                 stats["expired"] += 1
@@ -99,26 +100,27 @@ def ingest_jobs(jobs, db_path="jobs.db"):
                     company, city, expires_at, application_url, origin_url,
                     application_fingerprint, origin_fingerprint
                 )
-                SELECT :source, :source_id, :title,
-                       :company, :city, :expires_at, :application_url, :origin_url,
-                       :application_fingerprint, :origin_fingerprint
+                SELECT ?1, ?2, ?3,
+                       ?4, ?5, ?6, ?7, ?8,
+                       ?9, ?10
                 WHERE NOT EXISTS (
                     SELECT 1 FROM jobs
-                    WHERE :source = 'telegram' AND source = :source
-                    AND title = :title AND company = :company
-                    AND city IS :city AND expires_at = :expires_at
-                    AND application_url IS :application_url
+                    WHERE ?1 = 'telegram' AND source = ?1
+                    AND title = ?3 AND company = ?4
+                    AND city IS ?5 AND expires_at = ?6
+                    AND application_url IS ?7
                 )
                 AND NOT EXISTS (
                     SELECT 1 FROM jobs
-                    WHERE source <> :source
-                    AND (application_fingerprint IN (:application_fingerprint, :origin_fingerprint)
-                         OR origin_fingerprint IN (:application_fingerprint, :origin_fingerprint))
+                    WHERE source <> ?1
+                    AND (application_fingerprint IN (?9, ?10)
+                         OR origin_fingerprint IN (?9, ?10))
                 )
                 ON CONFLICT(source, source_id) DO NOTHING
-            """, fields)
+                RETURNING id
+            """, tuple(fields[key] for key in ('source', 'source_id', 'title', 'company', 'city', 'expires_at', 'application_url', 'origin_url', 'application_fingerprint', 'origin_fingerprint')))
 
-            if cursor.rowcount == 1:
+            if cursor.fetchall():
                 stats["inserted"] += 1
             else:
                 stats["duplicate"] += 1
@@ -141,7 +143,7 @@ def get_pending_jobs(db_path="jobs.db", source="demo", allowed_chat_ids=None):
         )
         params.extend(ids)
 
-    with closing(sqlite3.connect(db_path)) as db:
+    with database_connection(db_path) as db:
         return db.execute(f"""
             SELECT id, title, company, city,
                    expires_at, source, application_url, origin_url
@@ -155,12 +157,12 @@ def get_pending_jobs(db_path="jobs.db", source="demo", allowed_chat_ids=None):
                 WHERE other.is_published = 1 AND ({_CROSS_MATCH})
             )
             ORDER BY id
-        """, params).fetchall()
+        """, tuple(params)).fetchall()
 
 
 def is_pending_for_publication(job_id, db_path="jobs.db"):
     """Recheck a queued row immediately before sending (including legacy rows)."""
-    with closing(sqlite3.connect(db_path)) as db:
+    with database_connection(db_path) as db:
         return db.execute(f"""
             SELECT 1 FROM jobs
             WHERE id = ? AND is_published = 0 AND expires_at >= ?
@@ -172,7 +174,7 @@ def is_pending_for_publication(job_id, db_path="jobs.db"):
 
 
 def mark_published(job_id, db_path="jobs.db"):
-    with closing(sqlite3.connect(db_path)) as db:
+    with database_connection(db_path) as db:
         db.execute(
             "UPDATE jobs SET is_published = 1 WHERE id = ?",
             (job_id,)
