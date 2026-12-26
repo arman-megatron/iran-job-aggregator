@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish to the configured private test channel"
+        description: "Publish to the configured destination"
         type: boolean
         default: false
 
@@ -48,11 +48,20 @@ jobs:
           TELEGRAM_SOURCE_CHAT_ID: ${{ secrets.TELEGRAM_SOURCE_CHAT_ID }}
           TELEGRAM_PARTNER_CHAT_IDS: ${{ secrets.TELEGRAM_PARTNER_CHAT_IDS }}
           AUTHORIZED_WEB_SOURCES_JSON: ${{ secrets.AUTHORIZED_WEB_SOURCES_JSON }}
+          TELEGRAM_PRODUCTION_CHAT_ID: ${{ secrets.TELEGRAM_PRODUCTION_CHAT_ID }}
+          TELEGRAM_PRODUCTION_SOURCE_CHAT_ID: ${{ secrets.TELEGRAM_PRODUCTION_SOURCE_CHAT_ID }}
+          TELEGRAM_PRODUCTION_USERNAME: ${{ vars.TELEGRAM_PRODUCTION_USERNAME }}
+          PRODUCTION_ENABLED: ${{ vars.PRODUCTION_ENABLED }}
           SEND: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
         shell: bash
         run: |
+          args=()
+          case "$PRODUCTION_ENABLED" in
+            true) args+=(--production) ;;
+            false|"") ;;
+            *) echo "Invalid production configuration"; exit 1 ;;
+          esac
           if [[ "$SEND" == "true" ]]; then
-            python -m cloud_cycle --publish
-          else
-            python -m cloud_cycle
+            args+=(--publish)
           fi
+          python -m cloud_cycle "${args[@]}"

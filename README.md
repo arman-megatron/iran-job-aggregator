@@ -275,6 +275,31 @@ python -m tools.recover_publication --help
 Check the actual destination before confirming a send or releasing an attempt.
 GitHub Actions schedules are best-effort, not a guaranteed real-time service.
 
+## Public launch (disabled by default)
+
+Create a separate private production intake channel and a public destination;
+add the existing bot to both, with posting rights on the destination. Do not
+reuse the private synthetic test channels. Set these GitHub Actions secrets:
+`TELEGRAM_PRODUCTION_SOURCE_CHAT_ID`, `TELEGRAM_PRODUCTION_CHAT_ID`.
+Set repository variable `TELEGRAM_PRODUCTION_USERNAME` to the public handle
+(without @). Set `PRODUCTION_ENABLED` to `true` only when ready to launch.
+Unset/false selects staging. Invalid production configuration stops the cycle.
+
+Direct production intake posts use the existing five-field format plus a
+separate line `Publish: yes`, confirming permission to publish that listing.
+Do not post until the production mode is active: polling shares a bot queue,
+and unconfigured channel updates can be acknowledged and discarded.
+Partner posts require verified permissions and the same structured format;
+only approved web configurations are eligible. Synthetic records and
+example links are excluded. Public messages use Persian labels and link to
+the original listing or application. Preview mode never sends.
+
+Existing published jobs are not automatically replayed to the public channel.
+The journal and deduplication state remain shared across staging and production.
+Keep the staging configuration intact for rollback; do not run both consumers
+at the same time. Review unresolved attempts against the actual destination
+before switching or retrying. No real external source is automatically enabled.
+
 ## Status
 
 Demo and CSV ingestion, SQLite storage, and test-channel publishing work.
@@ -283,8 +308,8 @@ and live private-channel tests. Local scheduling has passed a live private-chann
 ingestion supports single job-detail URLs, local JSON snapshots and bounded
 career-directory discovery.
 Third-party sources require source-specific integration and review of
-their reuse terms. Cloud scheduling uses the private test channel; public launch and additional
-authorized sources are pending.
+their reuse terms. Cloud scheduling defaults to the private test channel; public launch support
+is opt-in and additional authorized sources are pending.
 
 ## Stack
 

@@ -24,8 +24,8 @@ possible. Review permissions and actual metadata quality first. No separate
 paid infrastructure is planned for this pilot. The generic web bridge
 supports a single authorized job-detail URL or an authorized local JSON batch;
 bounded, same-origin career-directory discovery is available for authorized
-server-rendered sites. Site-specific parsers, JavaScript-only directory
-discovery and scheduled web ingestion are not yet implemented.
+server-rendered sites. Cloud scheduling supports the bounded adapter after explicit authorization.
+Site-specific parsers and JavaScript-only directory discovery remain future work.
 
 ## Excluded from the MVP
 
