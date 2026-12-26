@@ -85,12 +85,12 @@ class TestCloudStorage(unittest.TestCase):
             verify("123")
             self.assertIsNone(stored_status(record("123"), CLOUD_DB))
             ingest_jobs([record("456")], CLOUD_DB)
-            job = get_pending_jobs(CLOUD_DB)[0]
+            job = get_pending_jobs(CLOUD_DB, record("456")[0])[0]
             self.assertTrue(claim_publication(job[0], "-123", CLOUD_DB))
             self.assertEqual(len(unresolved_attempts(CLOUD_DB)), 1)
             complete_publication(job[0], 42, CLOUD_DB)
             self.assertEqual(unresolved_attempts(CLOUD_DB), [])
-            self.assertEqual(get_pending_jobs(CLOUD_DB), [])
+            self.assertEqual(get_pending_jobs(CLOUD_DB, record("456")[0]), [])
 
 
 if __name__ == "__main__":
