@@ -1,7 +1,7 @@
 import os
 from clients.telegram_api import telegram_request
 
-from storage.database import mark_published
+from storage.database import is_pending_for_publication, mark_published
 
 
 def format_job(job):
@@ -51,6 +51,8 @@ def publish_jobs(jobs, db_path="jobs.db"):
     published_count = 0
 
     for job in jobs:
+        if not is_pending_for_publication(job[0], db_path):
+            continue
         result = telegram_request(token, "sendMessage", {
             "chat_id": chat_id,
             "text": format_job(job)
