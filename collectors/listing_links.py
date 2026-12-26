@@ -34,6 +34,9 @@ def listing_link(value):
         match = re.fullmatch(r"/jobs/view/(?:[A-Za-z0-9%-]+-)?([0-9]+)", path)
         if match:
             return "linkedin:job:" + match[1], "https://www.linkedin.com/jobs/view/" + match[1], "لینکدین"
+        match = re.fullmatch(r"/feed/update/urn:li:activity:([0-9]+)", path)
+        if match:
+            return "linkedin:post:" + match[1], "https://www.linkedin.com" + path + "/", "لینکدین"
         match = re.fullmatch(r"/posts/[A-Za-z0-9_%.-]+-activity-([0-9]+)-[A-Za-z0-9_-]+", path)
         if match:
             return "linkedin:post:" + match[1], "https://www.linkedin.com" + path, "لینکدین"
