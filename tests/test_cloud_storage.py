@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 from storage.connection import CLOUD_DB, cloud_credentials, database_connection
 from storage.database import initialize_database, ingest_jobs, get_pending_jobs, mark_published
+from storage.publication import claim_publication, complete_publication, unresolved_attempts
 from tools.cloud_storage_smoke import seed, verify, record, stored_status
 
 
@@ -83,6 +84,13 @@ class TestCloudStorage(unittest.TestCase):
             seed("123")
             verify("123")
             self.assertIsNone(stored_status(record("123"), CLOUD_DB))
+            ingest_jobs([record("456")], CLOUD_DB)
+            job = get_pending_jobs(CLOUD_DB)[0]
+            self.assertTrue(claim_publication(job[0], "-123", CLOUD_DB))
+            self.assertEqual(len(unresolved_attempts(CLOUD_DB)), 1)
+            complete_publication(job[0], 42, CLOUD_DB)
+            self.assertEqual(unresolved_attempts(CLOUD_DB), [])
+            self.assertEqual(get_pending_jobs(CLOUD_DB), [])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,85 @@
+"""Durable send-before-ack journal; uncertainty stops automatic publication."""
+
+import sqlite3
+from datetime import date
+
+from storage.connection import database_connection
+from storage.database import _CROSS_MATCH
+
+
+class PublicationReviewRequired(sqlite3.OperationalError):
+    pass
+
+
+def unresolved_attempts(db_path):
+    with database_connection(db_path) as db:
+        return db.execute("""
+            SELECT job_id, started_at FROM publication_attempts
+            WHERE status = 'sending' ORDER BY job_id
+        """).fetchall()
+
+
+def require_no_uncertain_publication(db_path):
+    if unresolved_attempts(db_path):
+        raise PublicationReviewRequired(
+            "Uncertain previous publication; review the destination before resuming."
+        )
+
+
+def claim_publication(job_id, destination_id, db_path):
+    """Commit a durable marker before making a potentially irreversible send."""
+    result = False
+    review = False
+    with database_connection(db_path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        review = db.execute(
+            "SELECT 1 FROM publication_attempts WHERE status = 'sending' LIMIT 1"
+        ).fetchone() is not None
+        if not review:
+            eligible = db.execute(f"""
+                SELECT 1 FROM jobs WHERE id = ? AND is_published = 0 AND expires_at >= ?
+                AND NOT EXISTS (
+                    SELECT 1 FROM jobs AS other
+                    WHERE other.is_published = 1 AND ({_CROSS_MATCH})
+                )
+            """, (job_id, date.today().isoformat())).fetchone()
+            if eligible:
+                inserted = db.execute("""
+                    INSERT INTO publication_attempts (job_id, destination_id, status)
+                    VALUES (?, ?, 'sending')
+                    ON CONFLICT(job_id) DO NOTHING RETURNING job_id
+                """, (job_id, str(destination_id))).fetchall()
+                result = bool(inserted)
+        db.commit()
+    if review:
+        raise PublicationReviewRequired("Uncertain previous publication; manual review required.")
+    return result
+
+
+def complete_publication(job_id, message_id, db_path):
+    if type(message_id) is not int or message_id <= 0:
+        raise PublicationReviewRequired("Telegram message ID was not verified.")
+    with database_connection(db_path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        updated = db.execute("""
+            UPDATE publication_attempts
+            SET status = 'sent', message_id = ?, completed_at = CURRENT_TIMESTAMP
+            WHERE job_id = ? AND status = 'sending' RETURNING job_id
+        """, (message_id, job_id)).fetchall()
+        if not updated:
+            raise sqlite3.OperationalError("No matching publication attempt.")
+        db.execute("UPDATE jobs SET is_published = 1 WHERE id = ?", (job_id,))
+        db.commit()
+
+
+def release_confirmed_not_sent(job_id, db_path):
+    """Only call after independent review confirms the destination lacks the post."""
+    with database_connection(db_path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        deleted = db.execute("""
+            DELETE FROM publication_attempts
+            WHERE job_id = ? AND status = 'sending' RETURNING job_id
+        """, (job_id,)).fetchall()
+        if not deleted:
+            raise sqlite3.OperationalError("No unresolved publication attempt.")
+        db.commit()

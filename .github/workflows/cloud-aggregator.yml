@@ -1,0 +1,58 @@
+name: Cloud job aggregator
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cloud-aggregator.yml"
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to the configured private test channel"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-cloud-consumer
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-cloud.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements-cloud.txt
+      - name: Run bounded collection cycle
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_SOURCE_CHAT_ID: ${{ secrets.TELEGRAM_SOURCE_CHAT_ID }}
+          TELEGRAM_PARTNER_CHAT_IDS: ${{ secrets.TELEGRAM_PARTNER_CHAT_IDS }}
+          AUTHORIZED_WEB_SOURCES_JSON: ${{ secrets.AUTHORIZED_WEB_SOURCES_JSON }}
+          SEND: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+        shell: bash
+        run: |
+          if [[ "$SEND" == "true" ]]; then
+            python -m cloud_cycle --publish
+          else
+            python -m cloud_cycle
+          fi

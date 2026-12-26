@@ -63,6 +63,17 @@ def initialize_database(db_path="jobs.db"):
                 """, [(*fingerprints(*row[1:]), row[0]) for row in rows])
         db.execute("CREATE INDEX IF NOT EXISTS idx_jobs_application_fp ON jobs(application_fingerprint)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_jobs_origin_fp ON jobs(origin_fingerprint)")
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS publication_attempts (
+                job_id INTEGER PRIMARY KEY,
+                destination_id TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('sending', 'sent')),
+                started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                message_id INTEGER,
+                completed_at TEXT,
+                FOREIGN KEY(job_id) REFERENCES jobs(id)
+            )
+        """)
 
         db.commit()
 

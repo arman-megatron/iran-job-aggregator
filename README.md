@@ -183,8 +183,8 @@ starting with `utm_` and URL fragments are removed for stable listing IDs.
 The same canonical URL is not reinserted. Changed records at existing URLs
 are not updated, and different URLs for the same vacancy may remain distinct even with cross-source matching.
 Only unchanged, unexpired pending jobs in the current input are eligible for
-publication. The scheduler still handles Telegram only; crawling listing
-pages, source-specific parsing and web scheduling are future work.
+publication. The local scheduler handles Telegram; cloud cycles can also discover jobs
+from explicitly authorized career directories.
 
 ## Authorized career-directory discovery
 
@@ -245,9 +245,35 @@ initialize the remote schema, insert a synthetic job, simulate its
 publication state, verify persistence and same-/cross-source replay, then
 remove only its own synthetic record. No Telegram posts or local database
 files are uploaded. An interrupted test can leave a clearly labeled
-synthetic record. Production scheduling and migration of any existing
-local publication history are separate steps. Until that migration is
-reviewed, do not switch live consumers to the initially empty cloud DB.
+synthetic record. Existing local publication history is not migrated. The initial cloud
+rollout uses the private test channel and a fresh database.
+
+## Scheduled cloud aggregator (private staging)
+
+GitHub Actions runs a bounded cycle twice an hour on main, using Turso for
+persistent deduplication and publication state. Manual dispatch defaults to
+preview; previews store jobs and consume handled intake updates but do not
+send posts. Scheduled runs publish only to the verified private test channel.
+Do not run local polling or publishing against the same bot concurrently.
+
+The optional repository secrets `TELEGRAM_PARTNER_CHAT_IDS` (comma-separated
+authorized numeric IDs) and `AUTHORIZED_WEB_SOURCES_JSON` (array of up to
+three authorized career-directory configurations) enable approved sources.
+Keep them unset until permissions are confirmed. Each cycle processes at
+most 30 web jobs and sends at most 20 posts. Public logs report counts only.
+
+Before sending, the publisher durably records an attempt; it commits the
+Telegram message ID and published status together after success. An uncertain
+send blocks subsequent publication until independently reviewed. Do not retry
+blindly after a network or database failure. Inspect and resolve from a
+trusted environment with database credentials:
+
+```powershell
+python -m tools.recover_publication --help
+```
+
+Check the actual destination before confirming a send or releasing an attempt.
+GitHub Actions schedules are best-effort, not a guaranteed real-time service.
 
 ## Status
 
@@ -257,7 +283,8 @@ and live private-channel tests. Local scheduling has passed a live private-chann
 ingestion supports single job-detail URLs, local JSON snapshots and bounded
 career-directory discovery.
 Third-party sources require source-specific integration and review of
-their reuse terms. Production monitoring and deployment are planned.
+their reuse terms. Cloud scheduling uses the private test channel; public launch and additional
+authorized sources are pending.
 
 ## Stack
 
