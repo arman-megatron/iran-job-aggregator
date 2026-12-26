@@ -1,7 +1,8 @@
 import os
 from clients.telegram_api import telegram_request
 
-from storage.database import is_pending_for_publication, mark_published
+from storage.connection import CLOUD_DB
+from storage.publication import claim_publication, complete_publication, require_no_uncertain_publication
 
 
 def format_job(job):
@@ -27,6 +28,7 @@ def format_job(job):
     return message
 
 def publish_jobs(jobs, db_path="jobs.db"):
+    require_no_uncertain_publication(db_path)
     if not jobs:
         return 0
 
@@ -51,17 +53,18 @@ def publish_jobs(jobs, db_path="jobs.db"):
     published_count = 0
 
     for job in jobs:
-        if not is_pending_for_publication(job[0], db_path):
+        if not claim_publication(job[0], chat_id, db_path):
             continue
         result = telegram_request(token, "sendMessage", {
             "chat_id": chat_id,
             "text": format_job(job)
         })
 
-        mark_published(job[0], db_path)
+        complete_publication(job[0], result.get("message_id"), db_path)
 
         published_count += 1
-        print(f"Published: {job[1]}")
-        print(f"Message ID: {result['message_id']}")
+        if db_path != CLOUD_DB:
+            print(f"Published: {job[1]}")
+            print(f"Message ID: {result['message_id']}")
 
     return published_count

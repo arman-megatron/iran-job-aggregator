@@ -1,0 +1,99 @@
+"""One bounded cloud collection/publication cycle; public logs show counts only."""
+
+import argparse
+import json
+import os
+
+import requests
+
+from collectors.telegram_channel import TelegramCollector
+from collectors.web_directory import DirectorySource, PublicFetcher, collect_directory
+from collectors.web_jobs import current_web_jobs
+from main import ingest_telegram_source
+from publishers.telegram import publish_jobs
+from storage.connection import CLOUD_DB
+from storage.database import initialize_database, ingest_jobs, get_pending_jobs
+from storage.publication import PublicationReviewRequired, require_no_uncertain_publication
+from tools.telegram_smoke import verify_connection
+
+
+MAX_SOURCES = 3
+MAX_WEB_JOBS = 30
+MAX_PUBLICATIONS = 20
+
+
+def configured_web_sources(raw):
+    if not raw or not raw.strip():
+        return []
+    configs = json.loads(raw)
+    if not isinstance(configs, list) or len(configs) > MAX_SOURCES:
+        raise ValueError("Configure at most three authorized career directories.")
+    sources = [DirectorySource.from_config(config) for config in configs]
+    if sum(source.max_jobs for source in sources) > MAX_WEB_JOBS:
+        raise ValueError("Limit configured web jobs to 30 per cycle.")
+    if len({source.directory_url for source in sources}) != len(sources):
+        raise ValueError("Configure each directory only once.")
+    return sources
+
+
+def fetch_directory(source):
+    with requests.Session() as session:
+        session.trust_env = False
+        return collect_directory(source, PublicFetcher(session))
+
+
+def run_cycle(collector, sources, db_path, publish=False):
+    initialize_database(db_path)
+    if publish:
+        require_no_uncertain_publication(db_path)
+
+    stats = ingest_telegram_source(collector, db_path)
+    pending = get_pending_jobs(db_path, "telegram", collector.source_chat_ids)
+    print(f"Telegram: {stats}; pending: {len(pending)}", flush=True)
+
+    source_failure = False
+    for index, source in enumerate(sources, 1):
+        try:
+            jobs, skipped, discovered = fetch_directory(source)
+        except (requests.RequestException, RuntimeError, ValueError, OSError):
+            source_failure = True
+            print(f"Web source {index}: collection failed; no queued jobs selected.", flush=True)
+            continue
+        stats = ingest_jobs(jobs, db_path)
+        ready = current_web_jobs(jobs, db_path, get_pending_jobs)
+        pending.extend(ready)
+        print(f"Web source {index}: discovered: {discovered}; invalid: {skipped}; {stats}", flush=True)
+
+    # Multiple configured paths can return the same stored listing.
+    pending = list({job[0]: job for job in pending}.values())
+    print(f"Total eligible jobs: {len(pending)}", flush=True)
+    if publish:
+        count = publish_jobs(pending[:MAX_PUBLICATIONS], db_path)
+        print(f"Published jobs: {count}", flush=True)
+    else:
+        print("Preview mode: no messages sent", flush=True)
+    return int(source_failure)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--publish", action="store_true")
+    args = parser.parse_args()
+    try:
+        # Validate all configuration before consuming any Telegram updates.
+        sources = configured_web_sources(os.getenv("AUTHORIZED_WEB_SOURCES_JSON"))
+        collector = TelegramCollector.from_environment(quiet=True)
+        verify_connection()
+        return run_cycle(collector, sources, CLOUD_DB, args.publish)
+    except PublicationReviewRequired:
+        print("Publication paused: review unresolved publication attempts before resuming.", flush=True)
+        return 1
+    except (Exception, SystemExit) as error:
+        # Only fixed messages or exception type; no raw job data, URL or secret.
+        print(f"Cloud cycle stopped ({type(error).__name__}); check configuration and publication journal.",
+              flush=True)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

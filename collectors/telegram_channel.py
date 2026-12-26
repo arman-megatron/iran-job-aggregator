@@ -53,14 +53,15 @@ def parse_channel_post(post):
 
 
 class TelegramCollector:
-    def __init__(self, token, source_chat_id, partner_chat_ids=()):
+    def __init__(self, token, source_chat_id, partner_chat_ids=(), quiet=False):
         self.token = token
+        self.quiet = quiet
         self.source_chat_id = source_chat_id
         self.partner_chat_ids = frozenset(partner_chat_ids) - {source_chat_id}
         self.source_chat_ids = self.partner_chat_ids | {source_chat_id}
 
     @classmethod
-    def from_environment(cls):
+    def from_environment(cls, quiet=False):
         token = os.getenv("TELEGRAM_BOT_TOKEN")
         source = os.getenv("TELEGRAM_SOURCE_CHAT_ID")
 
@@ -80,7 +81,7 @@ class TelegramCollector:
         except ValueError:
             raise SystemExit("Telegram channel IDs must be negative numeric IDs.") from None
 
-        return cls(token, source_id, partners)
+        return cls(token, source_id, partners, quiet=quiet)
 
     def collect(self):
         updates = telegram_request(self.token, "getUpdates", {
@@ -113,7 +114,8 @@ class TelegramCollector:
                 jobs.append(job)
             except (ValueError, KeyError) as error:
                 skipped += 1
-                print(f"Skipped intake message {post.get('message_id')}: {error}")
+                if not self.quiet:
+                    print(f"Skipped intake message {post.get('message_id')}: {error}")
 
         offset = max((u["update_id"] for u in updates), default=None)
         return TelegramBatch(jobs, offset + 1 if offset is not None else None, skipped)
