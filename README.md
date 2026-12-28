@@ -354,3 +354,14 @@ canonical URL. Replays do not overwrite approved details or republish.
 The publisher uses Telegram HTML, hides previews and embeds application links.
 The legacy launch summaries in publishers/vacancies.json support in-place
 edits of the original three posts. Future entries need no code changes.
+
+### Reviewed daily batch
+
+Replace editorial/batch.json with up to 10 verified listings. Use the UTC
+verification date (verified), direct original URL (link) and lowercase intake
+fields as single-line strings. Separate bullets and tags with pipes. Optional
+valid_until is an ISO date. Use only public recruitment information suitable
+for permanent public Git history. Merging this file into main triggers the
+production cycle. Entries are queued only on the verification day (UTC).
+A repeated source ID is skipped. Check past batches for cross-platform reposts.
+Use [refresh-cards] in a workflow push commit only to revise legacy cards.
