@@ -53,9 +53,9 @@ class TestListingLinks(unittest.TestCase):
             self.assertEqual(ingest_jobs(parse_curated_links(repost), db)["duplicate"], 1)
             self.assertEqual(get_pending_jobs(db, "curated-link", {-1002}), [])
             row, = get_pending_jobs(db, "curated-link", {-1001})
-            self.assertTrue(eligible_for_publication(row))
-            self.assertIn(URL, format_job(row, True))
-            self.assertNotIn(row[4], format_job(row, True))
+            self.assertFalse(eligible_for_publication(row))
+            with self.assertRaises(ValueError):
+                format_job(row, True)
             self.assertFalse(eligible_for_publication((*row[:-1], "https://evil.com/x")))
 
     @patch("collectors.telegram_channel.telegram_request")

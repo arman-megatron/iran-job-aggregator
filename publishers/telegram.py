@@ -1,6 +1,6 @@
 import os
 from clients.telegram_api import telegram_request
-from collectors.listing_links import listing_link
+from publishers.cards import public_message, HTML_OPTIONS
 
 from storage.connection import CLOUD_DB
 from publishers.production import verify_public_destination, eligible_for_publication
@@ -10,25 +10,9 @@ from storage.publication import claim_publication, complete_publication, require
 def format_job(job, production=False):
     job_id, title, company, city, expires_at, source, application_url, origin_url = job
 
-    if source == "curated-link":
-        _, url, label = listing_link(origin_url)
-        message = (f"فرصت شغلی | منبع: {label}\n\n{url}\n\n"
-                   "جزئیات، مهلت و وضعیت پذیرش را در آگهی اصلی بررسی کنید.")
-        return message if production else "[TEST CHANNEL]\n\n" + message
-
-    source_label = source.removeprefix("web:")
     if production:
-        source_label = "تلگرام / ارسال مستقیم" if source == "telegram" else source_label
-        message = (f"فرصت شغلی: {title}\n"
-                   f"شرکت: {company}\n"
-                   f"شهر: {city or 'اعلام نشده'}\n"
-                   f"مهلت (میلادی): {expires_at}\n"
-                   f"منبع: {source_label}")
-        if application_url:
-            message += f"\nلینک درخواست: {application_url}"
-        if origin_url:
-            message += f"\nآگهی اصلی: {origin_url}"
-        return message
+        return public_message(job)
+    source_label = source.removeprefix("web:")
     message = (
         f"[TEST CHANNEL]\n\n"
         f"Job Title: {title}\n"
@@ -76,7 +60,8 @@ def publish_jobs(jobs, db_path="jobs.db", production=False):
             continue
         result = telegram_request(token, "sendMessage", {
             "chat_id": chat_id,
-            "text": format_job(job, production)
+            "text": format_job(job, production),
+            **(HTML_OPTIONS if production else {})
         })
 
         complete_publication(job[0], result.get("message_id"), db_path)

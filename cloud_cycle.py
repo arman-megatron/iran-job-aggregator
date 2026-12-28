@@ -48,6 +48,9 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
     if publish:
         require_no_uncertain_publication(db_path)
 
+    if publish and production and os.getenv("REFRESH_CARDS") == "true":
+        from publishers.revisions import refresh_cards
+        refresh_cards(collector.token, collector.source_chat_id, db_path)
     stats = ingest_telegram_source(collector, db_path)
     pending = get_pending_jobs(db_path, "telegram", collector.source_chat_ids)
     print(f"Telegram: {stats}; pending: {len(pending)}", flush=True)
