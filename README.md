@@ -328,11 +328,11 @@ Publish: yes
 Link: https://t.me/ce_job/123
 ```
 
-One to ten links per message; the scheduled production cycle publishes each
-unique listing once with source attribution. The one-day expiry field is an
-internal queue freshness window, not a vacancy deadline. The system does not
-fetch or reproduce external listing text; native Telegram link previews may
-be available. Link discovery is curated, not automated. LinkedIn and Telegram
-automated bulk scraping are not enabled. Jobinja's reuse exception is not
-treated as blanket permission to scrape or reformat its listings. Jobvision
-and IranTalent remain excluded. Employer career sites are deferred.
+Curated links are queued for one day. A link alone cannot be published.
+Add a verified Persian summary to publishers/vacancies.json keyed by
+listing_link(url)[0] before submitting a link. Include title, company,
+location or work mode, and at least one of skills, duties or experience.
+Use only public recruitment contacts. Do not infer salary, deadlines or benefits.
+The publication step uses Telegram HTML and disables link previews.
+The workflow push trigger refreshes previously sent curated posts by their
+recorded destination and message ID. No new message is sent by the edit step.

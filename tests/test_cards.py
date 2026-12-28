@@ -1,0 +1,45 @@
+import tempfile
+import unittest
+from unittest.mock import patch
+from publishers.cards import public_message, render
+from publishers.revisions import refresh_cards
+from collectors.listing_links import parse_curated_links
+from storage.database import initialize_database, ingest_jobs
+from storage.publication import claim_publication, complete_publication
+
+
+class TestCards(unittest.TestCase):
+    def test_real_card_layout(self):
+        for url, fact in [("https://jobinja.ir/companies/behtarino/jobs/tn0k", "۳۵ میلیون"),
+                          ("https://t.me/ce_job/1417", "AI engineer position"),
+                          ("https://www.linkedin.com/feed/update/urn:li:activity:7540405911765315584/", "حضوری")]:
+            text = public_message((1, "", "", None, "2099-12-31", "curated-link", None, url))
+            self.assertIn(fact, text)
+            self.assertIn('href="' + url + '"', text)
+            self.assertNotIn("منبع", text)
+            self.assertNotIn("2099", text)
+            self.assertNotIn("بررسی کنید", text)
+
+    def test_escape(self):
+        text = render(dict(title="<IT>", company="A&B"), "https://company.ir/?a=1&b=2", "")
+        self.assertIn("&lt;IT&gt;", text)
+        self.assertIn("A&amp;B", text)
+        self.assertIn("&amp;b=2", text)
+
+    @patch("publishers.revisions.verify_public_destination", return_value=-2)
+    @patch("publishers.revisions.telegram_request", return_value={"message_id": 7})
+    def test_edit_once_only_in_matching_channel(self, api, verify):
+        with tempfile.TemporaryDirectory() as folder:
+            path = folder + "/jobs.db"
+            initialize_database(path)
+            jobs = parse_curated_links({"chat": {"id": -1}, "text": "Publish: yes\nLink: https://t.me/ce_job/1417"})
+            ingest_jobs(jobs, path)
+            claim_publication(1, -2, path)
+            complete_publication(1, 7, path)
+            refresh_cards("token", -3, path)
+            api.assert_not_called()
+            refresh_cards("token", -1, path)
+            refresh_cards("token", -1, path)
+            api.assert_called_once()
+            self.assertEqual(api.call_args.args[1], "editMessageText")
+            self.assertEqual(api.call_args.args[2]["message_id"], 7)

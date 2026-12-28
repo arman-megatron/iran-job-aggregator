@@ -62,7 +62,7 @@ class TestProduction(unittest.TestCase):
     def test_public_format_and_synthetic_exclusions(self):
         self.assertTrue(eligible_for_publication(JOB))
         self.assertNotIn("[TEST CHANNEL]", format_job(JOB, True))
-        self.assertIn("لینک درخواست", format_job(JOB, True))
+        self.assertIn("ارسال رزومه", format_job(JOB, True))
         self.assertIn(JOB[6], format_job(JOB, True))
         for job in (JOB[:5] + ("demo", *JOB[6:]), JOB[:6] + ("https://example.com/1", None),
                     JOB[:6] + (None, None), (1, "SYNTHETIC", *JOB[2:])):
@@ -84,5 +84,5 @@ class TestProduction(unittest.TestCase):
     @patch("publishers.telegram.require_no_uncertain_publication")
     def test_public_sends_only_to_verified_destination(self, guard, verify, claim, api, complete):
         self.assertEqual(publish_jobs([JOB], "test.db", production=True), 1)
-        api.assert_called_once_with("fixture", "sendMessage", {"chat_id": -1004, "text": format_job(JOB, True)})
+        api.assert_called_once_with("fixture", "sendMessage", {"chat_id": -1004, "text": format_job(JOB, True), "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}})
         complete.assert_called_once_with(1, 42, "test.db")

@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 
 from clients.telegram_api import telegram_request
 from collectors.listing_links import listing_link
+from publishers.cards import reviewed
 
 
 def production_settings():
@@ -49,7 +50,8 @@ def eligible_for_publication(job):
     if source == "curated-link":
         try:
             _, canonical, _ = listing_link(origin_url)
-            return (canonical == origin_url and application_url is None
+            return (canonical == origin_url and reviewed(origin_url) is not None
+                    and application_url is None
                     and title == "Link-only vacancy" and company == "" and city is None)
         except ValueError:
             return False
