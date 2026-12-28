@@ -64,9 +64,9 @@ def render(card, url, label, apply=None):
 
 
 def public_message(job):
-    _, title, company, city, deadline, source, apply, origin = job
+    _, title, company, city, deadline, source, apply, origin = job[:8]
     if source == "curated-link":
-        card = reviewed(origin)
+        card = job[8] if len(job) == 9 else reviewed(origin)
         if not card:
             raise ValueError("Vacancy details require editorial review")
         return render(card, origin, listing_link(origin)[2])

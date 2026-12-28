@@ -328,11 +328,29 @@ Publish: yes
 Link: https://t.me/ce_job/123
 ```
 
-Curated links are queued for one day. A link alone cannot be published.
-Add a verified Persian summary to publishers/vacancies.json keyed by
-listing_link(url)[0] before submitting a link. Include title, company,
-location or work mode, and at least one of skills, duties or experience.
-Use only public recruitment contacts. Do not infer salary, deadlines or benefits.
-The publication step uses Telegram HTML and disables link previews.
-The workflow push trigger refreshes previously sent curated posts by their
-recorded destination and message ID. No new message is sent by the edit step.
+Submit a reviewed vacancy in a single private production intake message.
+Example structure only (replace every illustrative value before use):
+
+```text
+Publish: yes
+Link: https://t.me/ce_job/123
+Title: تحلیلگر داده
+Company: شرکت نمونه
+Location: تهران
+Work: تمام‌وقت · حضوری
+Experience: دو سال
+Skills: SQL | Excel
+Duties: استخراج داده | تهیه گزارش فروش
+Tags: تحلیل_داده | تهران
+```
+
+Include title, company, location or work mode, and skills, duties or experience.
+Optional fields: Salary, Benefits, Deadline (display text), Contact, Subject,
+Phone (international format), Tags. Use only verified public hiring contacts.
+Check vacancy freshness before approval. The internal queue expires after the
+next calendar day. A bare link needs matching reviewed details before it can
+publish. A complete message can fill an unpublished bare link with the same
+canonical URL. Replays do not overwrite approved details or republish.
+The publisher uses Telegram HTML, hides previews and embeds application links.
+The legacy launch summaries in publishers/vacancies.json support in-place
+edits of the original three posts. Future entries need no code changes.

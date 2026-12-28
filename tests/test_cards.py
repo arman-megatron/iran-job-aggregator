@@ -43,3 +43,26 @@ class TestCards(unittest.TestCase):
             api.assert_called_once()
             self.assertEqual(api.call_args.args[1], "editMessageText")
             self.assertEqual(api.call_args.args[2]["message_id"], 7)
+
+    def test_intake_roundtrip_and_replay(self):
+        from storage.database import get_pending_jobs
+        from publishers.production import eligible_for_publication
+        with tempfile.TemporaryDirectory() as folder:
+            path = folder + "/jobs.db"
+            initialize_database(path)
+            post = {"chat": {"id": -1}, "text": "Publish: yes\nLink: https://t.me/ce_job/888"}
+            ingest_jobs(parse_curated_links(post), path)
+            post["text"] += "\nTitle: تحلیلگر\nCompany: شرکت الف\nWork: دورکاری\nSkills: SQL | Python\nDuties: گزارش‌گیری\nTags: داده | تحلیل"
+            jobs = parse_curated_links(post)
+            ingest_jobs(jobs, path)
+            initialize_database(path)
+            job, = get_pending_jobs(path, "curated-link", {-1})
+            self.assertTrue(eligible_for_publication(job))
+            self.assertIn("• SQL\n• Python", public_message(job))
+            self.assertIn("#داده", public_message(job))
+            self.assertEqual(ingest_jobs(jobs, path)["duplicate"], 1)
+            self.assertEqual(get_pending_jobs(path, "curated-link", {-2}), [])
+
+    def test_incomplete_intake_rejected(self):
+        with self.assertRaises(ValueError):
+            parse_curated_links({"chat": {"id": -1}, "text": "Publish: yes\nLink: https://t.me/ce_job/888\nTitle: عنوان"})
