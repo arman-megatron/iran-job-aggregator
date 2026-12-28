@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from storage.dedup import fingerprints
@@ -35,6 +36,9 @@ def initialize_database(db_path="jobs.db"):
         columns = {
             row[1] for row in db.execute("PRAGMA table_info(jobs)").fetchall()
         }
+
+        if "card_json" not in columns:
+            db.execute("ALTER TABLE jobs ADD COLUMN card_json TEXT")
 
         if "application_url" not in columns:
             db.execute(
@@ -95,6 +99,9 @@ def ingest_jobs(jobs, db_path="jobs.db"):
             # A Telegram repost has a new message ID but may have identical
             # job details. Check stored rows (including published jobs)
             # atomically with the insert, without deleting existing records.
+            card = None
+            if len(job) == 9 and job[0] == "curated-link":
+                job, card = job[:8], job[8]
             if len(job) == 7:
                 job = (*job, None)
             fields = dict(zip(
@@ -131,7 +138,14 @@ def ingest_jobs(jobs, db_path="jobs.db"):
                 RETURNING id
             """, tuple(fields[key] for key in ('source', 'source_id', 'title', 'company', 'city', 'expires_at', 'application_url', 'origin_url', 'application_fingerprint', 'origin_fingerprint')))
 
-            if cursor.fetchall():
+            inserted = cursor.fetchall()
+            if card:
+                # An earlier link-only submission may be enriched before publication.
+                db.execute("""UPDATE jobs SET card_json=?, title=?, company=?, city=?, expires_at=?
+                    WHERE source='curated-link' AND source_id=? AND is_published=0
+                    AND origin_url=? AND card_json IS NULL""",
+                    (json.dumps(card, ensure_ascii=False), job[2], job[3], job[4], job[5], job[1], job[7]))
+            if inserted:
                 stats["inserted"] += 1
             else:
                 stats["duplicate"] += 1
@@ -155,9 +169,9 @@ def get_pending_jobs(db_path="jobs.db", source="demo", allowed_chat_ids=None):
         params.extend(ids)
 
     with database_connection(db_path) as db:
-        return db.execute(f"""
+        rows = db.execute(f"""
             SELECT id, title, company, city,
-                   expires_at, source, application_url, origin_url
+                   expires_at, source, application_url, origin_url, card_json
             FROM jobs
             WHERE is_published = 0
             AND expires_at >= ?
@@ -169,6 +183,7 @@ def get_pending_jobs(db_path="jobs.db", source="demo", allowed_chat_ids=None):
             )
             ORDER BY id
         """, tuple(params)).fetchall()
+        return [row[:8] + (json.loads(row[8]),) if row[8] else row[:8] for row in rows]
 
 
 def is_pending_for_publication(job_id, db_path="jobs.db"):

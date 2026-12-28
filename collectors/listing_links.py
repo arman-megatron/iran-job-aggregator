@@ -53,6 +53,13 @@ def parse_curated_links(post):
             or post["chat"].get("has_protected_content")):
         raise ValueError("Expected an original intake submission")
     lines = [line.strip() for line in (post.get("text") or "").splitlines() if line.strip()]
+    if (len(lines) > 2 and lines[0] == "Publish: yes" and lines[1].startswith("Link: ")
+            and not lines[2].startswith("Link: ")):
+        card = parse_card(lines[2:])
+        key, url, _ = listing_link(lines[1].removeprefix("Link: "))
+        expiry = (date.today() + timedelta(days=1)).isoformat()
+        return [("curated-link", f"{post['chat']['id']}:{key}", card["title"],
+                 card["company"], card.get("location"), expiry, None, url, card)]
     if (not 2 <= len(lines) <= 11 or lines[0] != "Publish: yes"
             or not all(line.startswith("Link: ") for line in lines[1:])):
         raise ValueError("Expected Publish: yes followed by one to ten Link: lines")
@@ -64,3 +71,31 @@ def parse_curated_links(post):
         jobs.append(("curated-link", f"{post['chat']['id']}:{key}",
                      "Link-only vacancy", "", None, expiry, None, url))
     return jobs
+
+
+def parse_card(lines):
+    """One reviewed vacancy per submission. Pipe separates bullet items."""
+    allowed = {"title", "company", "location", "work", "salary", "experience",
+               "skills", "duties", "benefits", "deadline", "contact", "subject",
+               "phone", "tags"}
+    card = {}
+    for line in lines:
+        key, sep, value = line.partition(":")
+        key, value = key.lower().strip(), value.strip()
+        if (not sep or key not in allowed or key in card or not value
+                or "://" in value or len(value) > 800):
+            raise ValueError("Invalid or duplicate card field")
+        if key in ("skills", "duties", "tags"):
+            value = [part.strip() for part in value.split("|") if part.strip()]
+            if not value or (key == "tags" and any(not re.fullmatch(r"[\w‌]+", t) for t in value)):
+                raise ValueError("Invalid bullet list or tag")
+        if key == "phone" and not re.fullmatch(r"\+[1-9][0-9]{7,14}", value):
+            raise ValueError("Invalid recruitment number")
+        card[key] = value
+    if not (card.get("title") and card.get("company")
+            and (card.get("location") or card.get("work"))
+            and (card.get("skills") or card.get("duties") or card.get("experience"))):
+        raise ValueError("Incomplete vacancy card")
+    if ("phone" in card or "subject" in card) and not card.get("contact"):
+        raise ValueError("Include contact instructions")
+    return card

@@ -8,7 +8,7 @@ from storage.publication import claim_publication, complete_publication, require
 
 
 def format_job(job, production=False):
-    job_id, title, company, city, expires_at, source, application_url, origin_url = job
+    job_id, title, company, city, expires_at, source, application_url, origin_url = job[:8]
 
     if production:
         return public_message(job)

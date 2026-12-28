@@ -46,10 +46,18 @@ def verify_public_destination(token):
 
 def eligible_for_publication(job):
     """Reject synthetic/unlinked records before any irreversible public send."""
-    _, title, company, city, _, source, application_url, origin_url = job
+    _, title, company, city, _, source, application_url, origin_url = job[:8]
     if source == "curated-link":
         try:
             _, canonical, _ = listing_link(origin_url)
+            if len(job) == 9:
+                card = job[8]
+                return (canonical == origin_url and application_url is None
+                        and title == card.get("title") and company == card.get("company")
+                        and bool(title and company and (card.get("location") or card.get("work")))
+                        and bool(card.get("skills") or card.get("duties") or card.get("experience"))
+                        and not any(x in (title + " " + company).casefold()
+                                    for x in ("[test", "synthetic", "example company", "example employer")))
             return (canonical == origin_url and reviewed(origin_url) is not None
                     and application_url is None
                     and title == "Link-only vacancy" and company == "" and city is None)

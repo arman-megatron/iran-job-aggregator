@@ -18,7 +18,7 @@ def refresh_cards(token, intake, db_path):
                    j.origin_url,j.source_id,p.message_id,r.digest
             FROM jobs j JOIN publication_attempts p ON j.id=p.job_id
             LEFT JOIN card_revisions r ON j.id=r.job_id
-            WHERE j.source='curated-link' AND j.is_published=1 AND p.status='sent'
+            WHERE j.source='curated-link' AND j.card_json IS NULL AND j.is_published=1 AND p.status='sent'
             AND p.destination_id=? AND p.message_id IS NOT NULL
         """, (str(destination),)).fetchall()
         count = 0
