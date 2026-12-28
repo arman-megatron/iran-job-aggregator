@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/cloud-aggregator.yml"
+      - "editorial/batch.json"
   schedule:
     - cron: "7,37 * * * *"
   workflow_dispatch:
@@ -52,7 +53,7 @@ jobs:
           TELEGRAM_PRODUCTION_SOURCE_CHAT_ID: ${{ secrets.TELEGRAM_PRODUCTION_SOURCE_CHAT_ID }}
           TELEGRAM_PRODUCTION_USERNAME: ${{ vars.TELEGRAM_PRODUCTION_USERNAME }}
           PRODUCTION_ENABLED: ${{ vars.PRODUCTION_ENABLED }}
-          REFRESH_CARDS: ${{ github.event_name == 'push' }}
+          REFRESH_CARDS: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[refresh-cards]') }}
           SEND: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
         shell: bash
         run: |

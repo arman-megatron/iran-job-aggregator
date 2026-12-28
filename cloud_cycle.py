@@ -56,6 +56,10 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
     print(f"Telegram: {stats}; pending: {len(pending)}", flush=True)
 
     if production:
+        from collectors.editorial import collect_batch
+        batch = collect_batch(collector.source_chat_id)
+        if batch:
+            print("Editorial:", ingest_jobs(batch, db_path), flush=True)
         links = get_pending_jobs(db_path, "curated-link", {collector.source_chat_id})
         print(f"Curated links pending: {len(links)}", flush=True)
         pending.extend(links)
