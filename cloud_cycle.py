@@ -59,7 +59,7 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
         from collectors.editorial import collect_batch
         batch = collect_batch(collector.source_chat_id)
         if batch:
-            print("Editorial:", ingest_jobs(batch, db_path), flush=True)
+            print("Editorial:", ingest_jobs(batch, db_path, refresh_verified=True), flush=True)
         links = get_pending_jobs(db_path, "curated-link", {collector.source_chat_id})
         print(f"Curated links pending: {len(links)}", flush=True)
         pending.extend(links)
@@ -86,7 +86,10 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
     print(f"Total eligible jobs: {len(pending)}", flush=True)
     if publish:
         if production:
+            # Publisher claims atomically and sends at most one; retain the bounded
+            # candidate list so a concurrently resolved duplicate cannot starve the queue.
             count = publish_jobs(pending[:MAX_PUBLICATIONS], db_path, production=True)
+            print(f"Public queue: {len(pending)} eligible; {count} sent; deferred or already resolved: {len(pending) - count}", flush=True)
         else:
             count = publish_jobs(pending[:MAX_PUBLICATIONS], db_path)
         print(f"Published jobs: {count}", flush=True)

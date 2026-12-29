@@ -1,5 +1,6 @@
 import base64
 import io
+import json
 import os
 import sqlite3
 import unittest
@@ -51,6 +52,53 @@ class TestHealth(unittest.TestCase):
                                 ("2026-02-31", "invalid_metadata"), ("2026-12-29", "due"),
                                 ("2027-01-05", "due_soon"), ("2027-01-06", "ok")):
             self.assertEqual(ops.expiry(value, NOW.date()), expected)
+
+    def test_conflicting_future_dates_warn_using_earlier_date(self):
+        body = json.dumps({"exp": int((NOW + timedelta(days=14)).timestamp())})
+        token = "e30." + base64.urlsafe_b64encode(body.encode()).decode().rstrip("=") + ".private"
+        with patch.dict(os.environ, {"TURSO_AUTH_TOKEN": token,
+                                     "TURSO_TOKEN_EXPIRES_ON": "2027-01-30"}):
+            metrics = {}
+            self.assertEqual(ops.turso_expiry(NOW.date(), metrics), "check_dates")
+            self.assertTrue(metrics["dates_differ"])
+            self.assertEqual(metrics["days_until_deadline"], 14)
+
+    @patch("tools.ops_health.schedule", return_value="ok")
+    @patch("tools.ops_health.journal", return_value="ok")
+    @patch("tools.ops_health.telegram", return_value="ok")
+    def test_rotation_drill_offline(self, telegram, journal, schedule):
+        def execute(expected):
+            log = io.StringIO()
+            with redirect_stdout(log):
+                self.assertEqual(ops.run(NOW), expected)
+            self.assertNotIn("fixture_secret", log.getvalue())
+            rows = [json.loads(line) for line in log.getvalue().splitlines() if line.startswith("{")]
+            return {row["check"]: row for row in rows}
+
+        os.environ.update(TELEGRAM_TOKEN_REVIEW_ON="2026-12-29",
+                          TURSO_TOKEN_REVIEW_ON="2027-01-04",
+                          TURSO_AUTH_TOKEN="fixture_secret", TELEGRAM_BOT_TOKEN="fixture_secret")
+        initial = execute(0)
+        self.assertEqual(initial["telegram_review"]["status"], "review_due")
+        self.assertEqual(initial["turso_review"]["status"], "review_soon")
+        self.assertEqual(initial["telegram_expiry"]["status"], "unknown")
+        self.assertEqual(initial["turso_expiry"]["status"], "unknown")
+        os.environ.update(TELEGRAM_TOKEN_EXPIRES_ON="2026-12-30",
+                          TURSO_TOKEN_EXPIRES_ON="2026-12-31")
+        imminent = execute(1)
+        self.assertEqual(imminent["telegram_expiry"]["status"], "due_tomorrow")
+        self.assertEqual(imminent["telegram_expiry"]["level"], "error")
+        self.assertEqual(imminent["turso_expiry"]["level"], "warning")
+        os.environ.update(TELEGRAM_BOT_TOKEN="new_fixture_secret", TURSO_AUTH_TOKEN="new_fixture_secret",
+                          TELEGRAM_TOKEN_REVIEW_ON="2027-02-01", TURSO_TOKEN_REVIEW_ON="2027-02-01",
+                          TELEGRAM_TOKEN_EXPIRES_ON="", TURSO_TOKEN_EXPIRES_ON="2027-02-01")
+        telegram.side_effect = SystemExit("fixture_secret")
+        self.assertEqual(execute(1)["telegram"]["status"], "check_failed")
+        telegram.side_effect = None
+        final = execute(0)
+        self.assertEqual(final["telegram_expiry"]["status"], "unknown")
+        self.assertEqual(final["turso_expiry"]["status"], "ok")
+        self.assertEqual(final["telegram_review"]["status"], "ok")
 
     @patch("tools.ops_health.verify_connection")
     def test_production_preflight(self, verify):

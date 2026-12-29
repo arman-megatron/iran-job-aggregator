@@ -55,6 +55,29 @@ class TestPublicationRecovery(unittest.TestCase):
         release_confirmed_not_sent(self.jobs[0][0], self.db)
         self.assertTrue(claim_publication(self.jobs[0][0], "-1001", self.db))
 
+    def test_public_gap_is_destination_specific_and_durable(self):
+        first, second = [job[0] for job in self.jobs]
+        self.assertTrue(claim_publication(first, "-1001", self.db, min_gap_minutes=15))
+        complete_publication(first, 42, self.db)
+        self.assertFalse(claim_publication(second, "-1001", self.db, min_gap_minutes=15))
+        self.assertEqual(unresolved_attempts(self.db), [])
+        # Simulate passage of time, including separate scheduler invocations.
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE publication_attempts SET completed_at=datetime('now','-16 minutes')")
+        self.assertTrue(claim_publication(second, "-1001", self.db, min_gap_minutes=15))
+
+    def test_gap_does_not_block_a_distinct_destination(self):
+        first, second = [job[0] for job in self.jobs]
+        claim_publication(first, "-1001", self.db, min_gap_minutes=15)
+        complete_publication(first, 42, self.db)
+        self.assertTrue(claim_publication(second, "-1002", self.db, min_gap_minutes=15))
+
+    def test_uncertain_attempt_takes_precedence_over_gap(self):
+        first, second = [job[0] for job in self.jobs]
+        claim_publication(first, "-1001", self.db, min_gap_minutes=15)
+        with self.assertRaises(PublicationReviewRequired):
+            claim_publication(second, "-1001", self.db, min_gap_minutes=15)
+
     def test_invalid_message_id_leaves_attempt_unresolved(self):
         job_id = self.jobs[0][0]
         claim_publication(job_id, "-1001", self.db)

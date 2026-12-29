@@ -41,4 +41,6 @@ jobs:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_TOKEN_EXPIRES_ON: ${{ vars.TURSO_TOKEN_EXPIRES_ON }}
           TELEGRAM_TOKEN_EXPIRES_ON: ${{ vars.TELEGRAM_TOKEN_EXPIRES_ON }}
+          TURSO_TOKEN_REVIEW_ON: ${{ vars.TURSO_TOKEN_REVIEW_ON }}
+          TELEGRAM_TOKEN_REVIEW_ON: ${{ vars.TELEGRAM_TOKEN_REVIEW_ON }}
         run: python -m tools.ops_health

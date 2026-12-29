@@ -20,6 +20,16 @@ class TestCards(unittest.TestCase):
             self.assertNotIn("2099", text)
             self.assertNotIn("بررسی کنید", text)
 
+    def test_structured_card_shows_transparency_not_employer_quality(self):
+        card = dict(title="تحلیلگر", company="شرکت الف", location="تهران", duties=["تحلیل"], work="تمام وقت")
+        job = (1, card["title"], card["company"], "تهران", "2099-12-31", "curated-link", None, "https://t.me/ce_job/999", card)
+        text = public_message(job)
+        self.assertIn("شفافیت اطلاعات آگهی", text)
+        self.assertIn("نه کیفیت کارفرما", text)
+        self.assertIn("از ۱۰۰", text)
+        self.assertLess(text.index("ارسال رزومه"), text.index("مسئولیت‌ها"))
+        self.assertNotIn("شفافیت اطلاعات", render(card, job[7], ""))
+
     def test_escape(self):
         text = render(dict(title="<IT>", company="A&B"), "https://company.ir/?a=1&b=2", "")
         self.assertIn("&lt;IT&gt;", text)
