@@ -86,3 +86,14 @@ class TestProduction(unittest.TestCase):
         self.assertEqual(publish_jobs([JOB], "test.db", production=True), 1)
         api.assert_called_once_with("fixture", "sendMessage", {"chat_id": -1004, "text": format_job(JOB, True), "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}})
         complete.assert_called_once_with(1, 42, "test.db")
+
+    @patch("publishers.telegram.complete_publication")
+    @patch("publishers.telegram.telegram_request", return_value={"message_id": 42})
+    @patch("publishers.telegram.claim_publication", return_value=True)
+    @patch("publishers.telegram.verify_public_destination", return_value=-1004)
+    @patch("publishers.telegram.require_no_uncertain_publication")
+    def test_public_sends_only_one_per_cycle(self, guard, verify, claim, api, complete):
+        self.assertEqual(publish_jobs([JOB, (2, *JOB[1:])], "test.db", production=True), 1)
+        claim.assert_called_once_with(1, -1004, "test.db", min_gap_minutes=15)
+        api.assert_called_once()
+        complete.assert_called_once()

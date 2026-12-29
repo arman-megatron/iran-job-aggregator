@@ -30,6 +30,60 @@ messages, restricted content, automated bulk downloads, or additional sources.
    verified UTC day. PR, successful Tests for the exact head, merge, confirm
    publication journal/Cloud job aggregator log. Never repeat an uncertain send.
 
+## One bounded review per run
+
+Start from an empty record each run. Check one public latest page per source or
+one targeted public search if no page is available. For LinkedIn use a public
+post search such as `site:linkedin.com/posts/ استخدام ایران بازنشر`. For each
+approved Telegram channel use its public `https://t.me/s/<channel>` preview.
+Do not log in, follow external aggregators, enumerate post IDs, or try alternate
+routes around an access restriction. Inspect at most four individual postings
+per source and twelve total. Prioritize a first pass across sources before
+spending remaining checks on any one of them. Stop at three selected vacancies,
+but still record the actual status of every source. Never convert an unreviewed
+source into a negative finding to meet a coverage target.
+
+The tool below only checks the format and consistency of manually recorded
+observations. It does not fetch, publish, authenticate or assert that reviews
+happened. Keep the report out of Git and separate from editorial/batch.json.
+The commands use a unique local file in the Windows temporary directory.
+
+```powershell
+$review = Join-Path $env:TEMP ("source-review-" + [guid]::NewGuid() + ".json")
+python -m tools.source_coverage --template | Set-Content -Encoding utf8 $review
+# Edit the file with the observed outcomes and save before continuing.
+code --wait $review
+python -m tools.source_coverage --review $review
+```
+
+Use one UTC date and all eleven source keys exactly as generated. For each
+source choose one status. Counts describe direct postings reviewed in this run.
+
+| Status | Meaning |
+| --- | --- |
+| `unchecked` | No review performed, including a skipped source after the limit |
+| `search_only` | Only search results, profiles or snippets available; no original page examined |
+| `blocked` | Original source unavailable, restricted or unreadable; no candidate inspected |
+| `no_verified` | Public page examined; no qualifying vacancy found in the reviewed sample |
+| `verified` | At least one eligible, unique candidate verified; publication still unknown |
+
+For a partial review, count inspected posts only. Use `no_verified` or
+`verified` and note partial access separately in the private run history.
+Do not count unseen posts. A visible source page with no suitable links can
+have zero reviewed and `no_verified`. Do not use this status when access failed.
+
+```json
+{"status": "verified", "reviewed": 2, "verified": 1, "rejected": {"duplicate": 1}}
+```
+
+Record one primary rejection reason per unsuccessful candidate: `stale`,
+`date_unknown`, `duplicate`, `out_of_scope`, `no_apply`, `ambiguous`,
+`suspicious`, `not_shareable` or `inaccessible`. Use nonnegative integer counts.
+Reviewed must equal verified plus rejected. Do not include names, URLs, tokens
+or notes in this report. Use UTF-8 JSON up to 16 KiB. Preserve the summary in
+private run history even on zero-result runs. If there are no eligible new
+items, leave the batch unchanged and do not open a PR or repeat dispatch.
+
 ## Review record (2026-12-29)
 
 | Source | Result |
@@ -54,8 +108,8 @@ filling. Record counts per source, reachable/unavailable status, reviewed,
 accepted, rejected by reason, unique IDs, confirmed publication count, and gap
 since last confirmed send. Assess after 7 days; do not extrapolate a single
 successful batch to sustained daily volume. Publication status comes from the
-journal and logs, whereas the source_coverage tool only counts current batch
-links.
+journal and logs, whereas the default source_coverage command counts current
+batch links independently of the manual review.
 
 ```powershell
 python -m tools.source_coverage

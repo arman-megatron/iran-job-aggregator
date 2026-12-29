@@ -48,7 +48,7 @@ def application_lines(card, url, label, apply=None):
     return lines
 
 
-def render(card, url, label, apply=None, *, action_first=False):
+def render(card, url, label, apply=None, *, action_first=False, show_transparency=False):
     lines = [f"🎯 <b>{escape(card['title'])}</b>", "🏢 " + escape(card["company"])]
     where = " · ".join(filter(None, (card.get("location"), card.get("work"))))
     if where:
@@ -56,6 +56,12 @@ def render(card, url, label, apply=None, *, action_first=False):
     for field, prefix in (("salary", "💰 حقوق"), ("experience", "💼 سابقه و سطح")):
         if card.get(field):
             lines.append(f"{prefix}: {escape(card[field])}")
+    if show_transparency:
+        from collectors.editorial_quality import transparency
+        score = transparency(card)["score"]
+        value = f"{score:g}".translate(str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫"))
+        lines.extend(["", f"📊 شفافیت اطلاعات آگهی (آزمایشی): <b>{value} از ۱۰۰</b>",
+                      "این امتیاز فقط کامل‌بودن اطلاعات اعلام‌شده است، نه کیفیت کارفرما یا مناسب‌بودن شغل."])
     if action_first:
         lines.extend(application_lines(card, url, label, apply))
     for field, heading in (("skills", "🧰 مهارت‌ها و شرایط"), ("duties", "📝 مسئولیت‌ها")):
@@ -77,6 +83,7 @@ def public_message(job):
         card = job[8] if len(job) == 9 else reviewed(origin)
         if not card:
             raise ValueError("Vacancy details require editorial review")
-        return render(card, origin, listing_link(origin)[2], action_first=len(job) == 9)
+        return render(card, origin, listing_link(origin)[2], action_first=len(job) == 9,
+                      show_transparency=len(job) == 9)
     card = dict(title=title, company=company, location=city, deadline=deadline + " (میلادی)")
     return render(card, origin, urlsplit(origin).hostname if origin else "", apply)

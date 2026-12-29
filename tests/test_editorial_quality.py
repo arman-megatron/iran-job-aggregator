@@ -3,9 +3,11 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from collectors.editorial_quality import (EditorialRecord, company_aliases, load_items,
-                                          possible_duplicate, review, transparency)
+                                          possible_duplicate, review, transparency, evidence_template,
+                                          validate_evidence)
 from tools.editorial_review import inspect_batch
 
 TODAY = date(2026, 12, 29)
@@ -83,6 +85,102 @@ class EditorialQuality(unittest.TestCase):
             p.write_text('[{"title": "a", "title": "b"}]')
             with self.assertRaises(ValueError):
                 load_items(p)
+
+    def confirmed(self, record, history=()):
+        evidence = evidence_template(record, history, TODAY)
+        evidence["checks"] = dict.fromkeys(evidence["checks"], "confirmed")
+        return evidence
+
+    def test_numeric_pay_requires_adjacent_amount_and_currency(self):
+        card = self.record().card
+        for salary in ("حقوق توافقی، ۳ سال سابقه؛ پرداخت تومان", "۳ سال و تومان", "unknown", None):
+            with self.subTest(salary=salary):
+                self.assertIn("numeric_pay", transparency(dict(card, salary=salary))["missing"])
+        for salary in ("۳۵ تا ۴۰ میلیون تومان", "USD 1,000", "$2500", "۳۵٬۰۰۰٬۰۰۰ تومان"):
+            with self.subTest(salary=salary):
+                self.assertNotIn("numeric_pay", transparency(dict(card, salary=salary))["missing"])
+
+    def test_matching_city_containment_and_work_components(self):
+        a = self.record()
+        b = self.record(link="https://t.me/ce_job/42", company="ACME",
+                        location="غرب تهران", work="حضوری")
+        self.assertEqual(possible_duplicate(a, b), "possible_repost")
+        self.assertIsNone(possible_duplicate(a, self.record(link=b.url, work="حضوری · پاره‌وقت")))
+
+    def test_unknown_evidence_is_never_ready(self):
+        a = self.record()
+        evidence = evidence_template(a, [], TODAY)
+        result = review(a, [], TODAY, evidence)
+        self.assertEqual(result["queue_status"], "hold")
+        self.assertEqual(result["application_route_status"], "not_live_checked")
+
+    def test_current_manual_attestation_is_not_publish_approval(self):
+        a = self.record()
+        evidence = self.confirmed(a)
+        result = review(a, [], TODAY, evidence)
+        self.assertEqual(result["queue_status"], "ready_for_editor")
+        self.assertEqual(result["evidence_status"], "manual_attestation_current")
+        self.assertEqual(result["application_route_status"], "manually_confirmed")
+        self.assertNotIn("publish", result)
+        evidence["checks"]["application_route"] = "rejected"
+        self.assertEqual(review(a, [], TODAY, evidence)["queue_status"], "rejected")
+
+    def test_attestation_invalidated_by_record_or_history_or_day_changes(self):
+        a = self.record()
+        evidence = self.confirmed(a)
+        for record, history, today in [
+            (self.record(salary="۴۰ میلیون تومان"), [], TODAY),
+            (a, [self.record(link="https://t.me/ce_job/98", title="Different")], TODAY),
+            (a, [], date(2026, 12, 30)),
+        ]:
+            with self.subTest(today=today, record=record.source_key):
+                result = review(record, history, today, evidence)
+                self.assertEqual(result["queue_status"], "hold")
+                self.assertEqual(result["evidence_status"], "stale_or_mismatched_attestation")
+
+    def test_duplicate_resolutions_never_override_same_listing(self):
+        a = self.record()
+        history = [self.record(link="https://t.me/ce_job/42")]
+        evidence = self.confirmed(a, history)
+        self.assertEqual(review(a, history, TODAY, evidence)["queue_status"], "hold")
+        evidence["matches"][history[0].source_key] = "distinct"
+        self.assertEqual(review(a, history, TODAY, evidence)["queue_status"], "ready_for_editor")
+        evidence["matches"][history[0].source_key] = "duplicate"
+        self.assertEqual(review(a, history, TODAY, evidence)["queue_status"], "rejected")
+        exact = [self.record()]
+        evidence = self.confirmed(a, exact)
+        evidence["matches"][a.source_key] = "distinct"
+        self.assertEqual(review(a, exact, TODAY, evidence)["queue_status"], "rejected")
+
+    def test_sidecar_validation_and_legacy_history(self):
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp) / "batch.json"
+            e = Path(tmp) / "evidence.json"
+            p.write_text(json.dumps([item(link="https://t.me/ce_job/1417")]))
+            entries = inspect_batch(p, today=TODAY, prepare_evidence=True)
+            self.assertIn("telegram:ce_job:1417", entries[0]["matches"])
+            entries[0]["checks"] = dict.fromkeys(entries[0]["checks"], "confirmed")
+            e.write_text(json.dumps(entries))
+            result = inspect_batch(p, evidence_path=e, today=TODAY)
+            self.assertEqual(result[0]["queue_status"], "rejected")
+            entries[0]["checks"]["source_access"] = ["confirmed"]
+            with self.assertRaises(ValueError):
+                validate_evidence(entries[0])
+
+    def test_git_history_uses_local_bounded_commands(self):
+        from tools.editorial_review import git_history
+        sha = "a" * 40
+        with patch("tools.editorial_review._git", side_effect=[
+            sha + "\n", sha + "\n" + "b" * 40 + "\n",
+            "100644 blob ab editorial/batch.json\n",
+            json.dumps([item()]),
+        ]) as git:
+            records, truncated = git_history("main", 1)
+        self.assertTrue(truncated)
+        self.assertEqual(records[0].source_key, "jobinja:42")
+        self.assertEqual(git.call_args_list[1].args[2], "--max-count=2")
+        with self.assertRaises(ValueError):
+            git_history("--all")
 
 
 class CardHierarchy(unittest.TestCase):

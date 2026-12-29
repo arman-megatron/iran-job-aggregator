@@ -6,6 +6,8 @@ from storage.connection import CLOUD_DB
 from publishers.production import verify_public_destination, eligible_for_publication
 from storage.publication import claim_publication, complete_publication, require_no_uncertain_publication
 
+PUBLIC_MIN_GAP_MINUTES = 15
+
 
 def format_job(job, production=False):
     job_id, title, company, city, expires_at, source, application_url, origin_url = job[:8]
@@ -56,7 +58,8 @@ def publish_jobs(jobs, db_path="jobs.db", production=False):
     published_count = 0
 
     for job in jobs:
-        if not claim_publication(job[0], chat_id, db_path):
+        options = {"min_gap_minutes": PUBLIC_MIN_GAP_MINUTES} if production else {}
+        if not claim_publication(job[0], chat_id, db_path, **options):
             continue
         result = telegram_request(token, "sendMessage", {
             "chat_id": chat_id,
@@ -70,5 +73,7 @@ def publish_jobs(jobs, db_path="jobs.db", production=False):
         if db_path != CLOUD_DB:
             print(f"Published: {job[1]}")
             print(f"Message ID: {result['message_id']}")
+        if production:
+            break  # One confirmed public delivery per cycle; leave remaining jobs queued.
 
     return published_count

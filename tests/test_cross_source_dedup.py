@@ -71,6 +71,21 @@ class TestCrossSourceDedup(unittest.TestCase):
     def test_same_source_distinct_ids_not_conflated(self):
         self.assertEqual(ingest_jobs([job(source_id="1"), job(source_id="2")], self.db)["inserted"], 2)
 
+    def test_curated_identity_survives_chat_change_and_metadata_differences(self):
+        url = "https://jobinja.ir/companies/acme/jobs/abc"
+        first = job("curated-link", "-1001:jobinja:abc", origin_url=url, application_url=None)
+        second = job("curated-link", "-1002:jobinja:abc", title="Translated role",
+                     origin_url=url + "/role", application_url=None)
+        third = job("telegram", "-1001:7", title="Different wording", application_url=url)
+        self.assertEqual(ingest_jobs([first, second, third], self.db)["duplicate"], 2)
+        self.assertEqual(ingest_jobs([job("curated-link", "-1002:jobinja:def", origin_url=url.replace("abc", "def"), application_url=None)], self.db)["inserted"], 1)
+
+    def test_curated_url_dedup_matches_existing_noncurated_post(self):
+        url = "https://t.me/ce_job/123"
+        first = job("telegram", "-1001:1", application_url=url)
+        second = job("curated-link", "-1002:telegram:ce_job:123", title="Another language", origin_url=url, application_url=None)
+        self.assertEqual(ingest_jobs([first, second], self.db)["duplicate"], 1)
+
     def test_matching_helper_keeps_meaningful_query_and_fragment(self):
         self.assertEqual(matching_url("https://EXAMPLE.com:443/jobs/1?id=2&utm_source=x#role"),
                          "https://example.com/jobs/1?id=2#role")

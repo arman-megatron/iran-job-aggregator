@@ -5,12 +5,20 @@ from storage.dedup import fingerprints
 from storage.connection import database_connection
 
 
-# Match either application or origin URL, but only across different sources.
-# NULL fingerprints never match; no missing-data or title-only inference.
+# Exact curated source ID or canonical URL takes precedence over metadata.
+# For other cross-source matches retain existing conservative fingerprints.
+# No migration; NULL fields never match.
 _CROSS_MATCH = """
-    other.source <> jobs.source
-    AND (other.application_fingerprint IN (jobs.application_fingerprint, jobs.origin_fingerprint)
-         OR other.origin_fingerprint IN (jobs.application_fingerprint, jobs.origin_fingerprint))
+    (other.source = 'curated-link' AND jobs.source = 'curated-link'
+       AND substr(other.source_id, instr(other.source_id, ':') + 1)
+           = substr(jobs.source_id, instr(jobs.source_id, ':') + 1))
+    OR (other.source = 'curated-link' AND jobs.source <> 'demo'
+        AND other.origin_url IN (jobs.application_url, jobs.origin_url))
+    OR (jobs.source = 'curated-link' AND other.source <> 'demo'
+        AND jobs.origin_url IN (other.application_url, other.origin_url))
+    OR (other.source <> jobs.source
+        AND (other.application_fingerprint IN (jobs.application_fingerprint, jobs.origin_fingerprint)
+             OR other.origin_fingerprint IN (jobs.application_fingerprint, jobs.origin_fingerprint)))
 """
 
 
@@ -82,7 +90,7 @@ def initialize_database(db_path="jobs.db"):
         db.commit()
 
 
-def ingest_jobs(jobs, db_path="jobs.db"):
+def ingest_jobs(jobs, db_path="jobs.db", *, refresh_verified=False):
     stats = {
         "inserted": 0,
         "duplicate": 0,
@@ -134,6 +142,14 @@ def ingest_jobs(jobs, db_path="jobs.db"):
                     AND (application_fingerprint IN (?9, ?10)
                          OR origin_fingerprint IN (?9, ?10))
                 )
+                AND NOT EXISTS (
+                    SELECT 1 FROM jobs WHERE
+                      (source = 'curated-link' AND ?1 = 'curated-link'
+                       AND substr(source_id, instr(source_id, ':') + 1)
+                           = substr(?2, instr(?2, ':') + 1))
+                      OR (source = 'curated-link' AND ?1 <> 'demo' AND origin_url IN (?7, ?8))
+                      OR (?1 = 'curated-link' AND source <> 'demo' AND ?8 IN (application_url, origin_url))
+                )
                 ON CONFLICT(source, source_id) DO NOTHING
                 RETURNING id
             """, tuple(fields[key] for key in ('source', 'source_id', 'title', 'company', 'city', 'expires_at', 'application_url', 'origin_url', 'application_fingerprint', 'origin_fingerprint')))
@@ -143,8 +159,18 @@ def ingest_jobs(jobs, db_path="jobs.db"):
                 # An earlier link-only submission may be enriched before publication.
                 db.execute("""UPDATE jobs SET card_json=?, title=?, company=?, city=?, expires_at=?
                     WHERE source='curated-link' AND source_id=? AND is_published=0
-                    AND origin_url=? AND card_json IS NULL""",
+                    AND origin_url=? AND card_json IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM publication_attempts WHERE job_id=jobs.id)""",
                     (json.dumps(card, ensure_ascii=False), job[2], job[3], job[4], job[5], job[1], job[7]))
+            if card and refresh_verified:
+                # Current-day editorial re-verification can renew an unsent record.
+                # Never alter a published or uncertain attempt, and never extend a
+                # card simply because a scheduler replayed yesterday's batch.
+                db.execute("""UPDATE jobs SET card_json=?, title=?, company=?, city=?, expires_at=?
+                    WHERE source='curated-link' AND source_id=? AND is_published=0
+                    AND origin_url=? AND expires_at < ?
+                    AND NOT EXISTS (SELECT 1 FROM publication_attempts WHERE job_id=jobs.id)""",
+                    (json.dumps(card, ensure_ascii=False), job[2], job[3], job[4], job[5], job[1], job[7], job[5]))
             if inserted:
                 stats["inserted"] += 1
             else:

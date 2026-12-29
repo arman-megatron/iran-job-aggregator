@@ -26,8 +26,10 @@ def require_no_uncertain_publication(db_path):
         )
 
 
-def claim_publication(job_id, destination_id, db_path):
+def claim_publication(job_id, destination_id, db_path, min_gap_minutes=0):
     """Commit a durable marker before making a potentially irreversible send."""
+    if type(min_gap_minutes) is not int or not 0 <= min_gap_minutes <= 60:
+        raise ValueError("Invalid publication interval")
     result = False
     review = False
     with database_connection(db_path) as db:
@@ -35,7 +37,15 @@ def claim_publication(job_id, destination_id, db_path):
         review = db.execute(
             "SELECT 1 FROM publication_attempts WHERE status = 'sending' LIMIT 1"
         ).fetchone() is not None
-        if not review:
+        # Same transaction as the claim: a push, dispatch or scheduled run cannot
+        # publish too soon after a confirmed send to this destination.
+        paced = min_gap_minutes and db.execute("""
+            SELECT 1 FROM publication_attempts
+            WHERE destination_id = ? AND status = 'sent'
+              AND (completed_at IS NULL OR datetime(completed_at) IS NULL
+                   OR datetime(completed_at) > datetime('now', ?)) LIMIT 1
+        """, (str(destination_id), f"-{min_gap_minutes} minutes")).fetchone()
+        if not review and not paced:
             eligible = db.execute(f"""
                 SELECT 1 FROM jobs WHERE id = ? AND is_published = 0 AND expires_at >= ?
                 AND NOT EXISTS (

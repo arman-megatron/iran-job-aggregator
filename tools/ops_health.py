@@ -14,7 +14,7 @@ from storage.connection import CLOUD_DB, database_connection
 from tools.telegram_smoke import verify_connection
 
 
-def expiry(value, today):
+def expiry(value, today, metrics=None):
     if not value:
         return "unknown"
     if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
@@ -23,8 +23,12 @@ def expiry(value, today):
         remaining = (date.fromisoformat(value) - today).days
     except ValueError:
         return "invalid_metadata"
+    if metrics is not None:
+        metrics["days_until_deadline"] = remaining
     if remaining <= 0:
         return "due"
+    if remaining == 1:
+        return "due_tomorrow"
     return "due_soon" if remaining <= 7 else "ok"
 
 
@@ -54,7 +58,7 @@ def turso_expiry(today, metrics):
     source, hint = _turso_claim(os.getenv("TURSO_AUTH_TOKEN"))
     metrics["claim_status"] = source
     metadata = os.getenv("TURSO_TOKEN_EXPIRES_ON")
-    configured = expiry(metadata, today)
+    configured = expiry(metadata, today, metrics)
     if configured == "invalid_metadata":
         return configured
     if hint is None:
@@ -63,7 +67,21 @@ def turso_expiry(today, metrics):
         deadline = date.fromisoformat(metadata)
         metrics["dates_differ"] = hint != deadline
         hint = min(hint, deadline)
-    return expiry(hint.isoformat(), today)
+    result = expiry(hint.isoformat(), today, metrics)
+    if result == "ok" and metrics.get("dates_differ"):
+        return "check_dates"
+    return result
+
+
+def review(value, today, metrics):
+    """Track operator-selected reminders separately from credential deadlines."""
+    status = expiry(value, today, metrics)
+    return {
+        "due": "review_due",
+        "due_tomorrow": "review_soon",
+        "due_soon": "review_soon",
+        "unknown": "not_configured",
+    }.get(status, status)
 
 
 def telegram():
@@ -133,12 +151,15 @@ def schedule(now, metrics):
 
 
 def run(now):
+    today = now.astimezone(UTC).date()
     checks = {
         "telegram": telegram,
         "turso_journal": lambda: journal(now, metrics),
         "cloud_schedule": lambda: schedule(now, metrics),
-        "telegram_expiry": lambda: expiry(os.getenv("TELEGRAM_TOKEN_EXPIRES_ON"), now.date()),
-        "turso_expiry": lambda: turso_expiry(now.date(), metrics),
+        "telegram_expiry": lambda: expiry(os.getenv("TELEGRAM_TOKEN_EXPIRES_ON"), today, metrics),
+        "turso_expiry": lambda: turso_expiry(today, metrics),
+        "telegram_review": lambda: review(os.getenv("TELEGRAM_TOKEN_REVIEW_ON"), today, metrics),
+        "turso_review": lambda: review(os.getenv("TURSO_TOKEN_REVIEW_ON"), today, metrics),
     }
     failed = False
     for name, check in checks.items():
@@ -150,9 +171,10 @@ def run(now):
         except (Exception, SystemExit):
             result = "check_failed"
         level = "error"
-        if result in ("ok", "in_flight"):
+        if result in ("ok", "in_flight", "not_configured"):
             level = "info"
-        elif result in ("due_soon", "quiet_24h", "no_history", "unknown", "no_exp_claim"):
+        elif result in ("due_soon", "quiet_24h", "no_history", "unknown", "no_exp_claim",
+                        "review_due", "review_soon", "check_dates"):
             level = "warning"
         print(json.dumps({"check": name, "status": result, "level": level,
                           "health_utc": now.isoformat(), **metrics}), flush=True)

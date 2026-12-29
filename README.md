@@ -365,3 +365,32 @@ for permanent public Git history. Merging this file into main triggers the
 production cycle. Entries are queued only on the verification day (UTC).
 A repeated source ID is skipped. Check past batches for cross-platform reposts.
 Use [refresh-cards] in a workflow push commit only to revise legacy cards.
+
+## Editorial operations — paced release and review
+
+The production publisher now sends **at most one** confirmed vacancy per cloud
+cycle. A transactional journal check enforces a minimum 15-minute gap between
+confirmed sends to the same destination, including pushes and manual dispatches.
+The existing scheduled cycle remains every 30 minutes (best effort), so normal
+queued release is roughly one post per 30 minutes, not a guaranteed schedule.
+No sleep, additional cloud service, paid AI API, or extra scheduled run is added.
+Test-channel behavior is unchanged. Uncertain sends still halt publication and
+require independent review. Pending editorial jobs expire at the end of their
+UTC review date; stale jobs are not sent just to meet a posting target. A freshly
+reverified exact same unsent record may be renewed without altering an uncertain
+or already published attempt. Never automatically replay an ambiguous send.
+
+Exact curated listing identity is checked across intake IDs, and exact canonical
+curated URLs are checked against other sources even if translated metadata or
+expiry differs. Existing cross-source fingerprints remain unchanged. No database
+schema migration or deletion is required. Distinct links with similar content
+are review candidates, not proven duplicates.
+
+New structured curated vacancy cards display an experimental transparency score
+(out of 100), describing only completeness of announced information, not employer
+quality, vacancy desirability, or applicant fit. Existing posts are not edited.
+See [editorial review](docs/editorial-quality.md), [source coverage](docs/editorial-source-playbook.md)
+and [health and credential operations](docs/ops-health.md). The editorial
+automation retains its restricted source list and independently verifies original
+posts and application routes. Offline reports cannot prove public access or
+employer sharing authorization. There is no guaranteed volume of fresh vacancies.
