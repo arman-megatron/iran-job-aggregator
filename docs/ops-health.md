@@ -27,8 +27,16 @@ logs. Use the existing GitHub Actions secrets and protected main branch.
   replay or release it based on this check alone.
 - Optional repository variables TURSO_TOKEN_EXPIRES_ON and TELEGRAM_TOKEN_EXPIRES_ON
   take known UTC dates (YYYY-MM-DD) only. Leave unknown dates blank. Unknown
-  expiry and dates within 7 days warn. Invalid or due dates fail. Dates are
-  metadata, not proof of actual token validity. No tokens are decoded or rotated.
+  expiry and dates within 7 days warn. Invalid or due dates fail. The Turso check locally reads only the expiration hint from a
+  bounded JWT payload (16 KiB token limit). It does not authenticate the claim.
+  Only fixed status labels and a disagreement flag are logged. The earlier UTC
+  date wins when both are available. An absent exp claim is no_exp_claim and
+  never guarantees indefinite validity. An unreadable token yields unknown.
+  Either can use a configured date, with claim_status retained separately.
+  Telegram uses configured metadata only. The independent Telegram getMe and
+  destination checks and Turso journal read still run. Expiry hints cannot
+  detect revocation, replace those checks or authorize publication. No secret
+  is automatically rotated.
   A rotation drill remains outstanding. For an authorized rotation, pause sends,
   replace the relevant Actions secret via its secure UI, update or clear the date,
   run this health workflow, and verify identity and DB access before resuming.
