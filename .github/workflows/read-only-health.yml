@@ -1,0 +1,44 @@
+name: Read-only aggregator health
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */6 * * *"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: read-only-aggregator-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    if: github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install existing cloud dependencies
+        run: python -m pip install -r requirements-cloud.txt
+      - name: Inspect production without consuming or publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_SOURCE_CHAT_ID: ${{ secrets.TELEGRAM_SOURCE_CHAT_ID }}
+          TELEGRAM_PARTNER_CHAT_IDS: ${{ secrets.TELEGRAM_PARTNER_CHAT_IDS }}
+          TELEGRAM_PRODUCTION_CHAT_ID: ${{ secrets.TELEGRAM_PRODUCTION_CHAT_ID }}
+          TELEGRAM_PRODUCTION_SOURCE_CHAT_ID: ${{ secrets.TELEGRAM_PRODUCTION_SOURCE_CHAT_ID }}
+          TELEGRAM_PRODUCTION_USERNAME: ${{ vars.TELEGRAM_PRODUCTION_USERNAME }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_TOKEN_EXPIRES_ON: ${{ vars.TURSO_TOKEN_EXPIRES_ON }}
+          TELEGRAM_TOKEN_EXPIRES_ON: ${{ vars.TELEGRAM_TOKEN_EXPIRES_ON }}
+        run: python -m tools.ops_health
