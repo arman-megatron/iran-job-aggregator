@@ -27,21 +27,8 @@ def anchor(url, label):
     return f'<a href="{escape(url)}">{escape(label)}</a>'
 
 
-def render(card, url, label, apply=None):
-    lines = [f"🎯 <b>{escape(card['title'])}</b>", "🏢 " + escape(card["company"])]
-    where = " · ".join(filter(None, (card.get("location"), card.get("work"))))
-    if where:
-        lines.append("📍 " + escape(where))
-    for field, prefix in (("salary", "💰 حقوق"), ("experience", "💼 سابقه و سطح")):
-        if card.get(field):
-            lines.append(f"{prefix}: {escape(card[field])}")
-    for field, heading in (("skills", "🧰 مهارت‌ها و شرایط"), ("duties", "📝 مسئولیت‌ها")):
-        if card.get(field):
-            lines.extend(["", f"<b>{heading}</b>"])
-            lines.extend("• " + escape(item) for item in card[field])
-    if card.get("benefits"):
-        lines.extend(["", "<b>مزایا</b>", escape(card["benefits"])])
-    lines.append("")
+def application_lines(card, url, label, apply=None):
+    lines = [""]
     if card.get("deadline"):
         lines.append("⏳ مهلت ارسال رزومه: " + escape(card["deadline"]))
     if card.get("contact"):
@@ -58,6 +45,27 @@ def render(card, url, label, apply=None):
         lines.append("📨 " + anchor(apply or url, "ارسال رزومه" + (" در " + label if label and not apply else "")))
         if apply and url and url != apply:
             lines.append(anchor(url, "آگهی اصلی"))
+    return lines
+
+
+def render(card, url, label, apply=None, *, action_first=False):
+    lines = [f"🎯 <b>{escape(card['title'])}</b>", "🏢 " + escape(card["company"])]
+    where = " · ".join(filter(None, (card.get("location"), card.get("work"))))
+    if where:
+        lines.append("📍 " + escape(where))
+    for field, prefix in (("salary", "💰 حقوق"), ("experience", "💼 سابقه و سطح")):
+        if card.get(field):
+            lines.append(f"{prefix}: {escape(card[field])}")
+    if action_first:
+        lines.extend(application_lines(card, url, label, apply))
+    for field, heading in (("skills", "🧰 مهارت‌ها و شرایط"), ("duties", "📝 مسئولیت‌ها")):
+        if card.get(field):
+            lines.extend(["", f"<b>{heading}</b>"])
+            lines.extend("• " + escape(item) for item in card[field])
+    if card.get("benefits"):
+        lines.extend(["", "<b>مزایا</b>", escape(card["benefits"])])
+    if not action_first:
+        lines.extend(application_lines(card, url, label, apply))
     if card.get("tags"):
         lines.extend(["", "  ".join("#" + escape(t) for t in card["tags"])])
     return "\n".join(lines)
@@ -69,6 +77,6 @@ def public_message(job):
         card = job[8] if len(job) == 9 else reviewed(origin)
         if not card:
             raise ValueError("Vacancy details require editorial review")
-        return render(card, origin, listing_link(origin)[2])
+        return render(card, origin, listing_link(origin)[2], action_first=len(job) == 9)
     card = dict(title=title, company=company, location=city, deadline=deadline + " (میلادی)")
     return render(card, origin, urlsplit(origin).hostname if origin else "", apply)
