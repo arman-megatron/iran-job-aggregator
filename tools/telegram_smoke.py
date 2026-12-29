@@ -8,7 +8,9 @@ from tempfile import TemporaryDirectory
 
 from clients.telegram_api import telegram_request
 from publishers.telegram import publish_jobs
-from publishers.production import production_settings, verify_public_destination
+from publishers.production import (
+    preflight_failure, preflight_request, production_settings, verify_public_destination,
+)
 from storage.database import initialize_database, ingest_jobs, get_pending_jobs
 
 
@@ -21,13 +23,13 @@ def verify_connection(production=False):
             intake = int(os.environ["TELEGRAM_SOURCE_CHAT_ID"])
             output = int(os.environ["TELEGRAM_CHAT_ID"])
     except (KeyError, ValueError):
-        raise SystemExit("Missing or invalid Telegram channel configuration.") from None
+        preflight_failure("CONFIG", "Missing or invalid Telegram channel configuration.")
     if not token or intake >= 0 or output >= 0 or intake == output:
-        raise SystemExit("Telegram requires a token and two distinct negative channel IDs.")
+        preflight_failure("CONFIG", "Telegram requires a token and two distinct negative channel IDs.")
 
-    bot = telegram_request(token, "getMe", {})
+    bot = preflight_request(telegram_request, "AUTH", token, "getMe", {})
     if not bot.get("is_bot") or not isinstance(bot.get("id"), int):
-        raise SystemExit("Telegram bot identity could not be verified.")
+        preflight_failure("AUTH_IDENTITY", "Telegram bot identity could not be verified.")
     print("Bot authentication: OK", flush=True)
 
     if production:
@@ -37,27 +39,27 @@ def verify_connection(production=False):
     else:
         channels = (("Intake", intake), ("Destination", output))
     for label, chat_id in channels:
-        chat = telegram_request(token, "getChat", {"chat_id": chat_id})
+        chat = preflight_request(telegram_request, label.upper() + "_CHAT", token, "getChat", {"chat_id": chat_id})
         if (chat.get("id") != chat_id or chat.get("type") != "channel"
                 or chat.get("username") or chat.get("active_usernames")):
-            raise SystemExit(f"{label} must be the configured private channel.")
+            preflight_failure(label.upper() + "_IDENTITY", f"{label} must be the configured private channel.")
         if label == "Destination" and chat.get("title") != "Iran Job Aggregator - Test":
-            raise SystemExit("Destination is not the private test channel.")
-        member = telegram_request(token, "getChatMember", {
+            preflight_failure("DESTINATION_TITLE", "Destination is not the private test channel.")
+        member = preflight_request(telegram_request, label.upper() + "_MEMBER", token, "getChatMember", {
             "chat_id": chat_id, "user_id": bot["id"],
         })
         if member.get("status") not in ("member", "administrator", "creator"):
-            raise SystemExit(f"Bot is not a member of the {label.lower()} channel.")
+            preflight_failure(label.upper() + "_MEMBERSHIP", f"Bot is not a member of the {label.lower()} channel.")
         if label == "Destination" and not (
             member.get("status") == "creator"
             or (member.get("status") == "administrator" and member.get("can_post_messages") is True)
         ):
-            raise SystemExit("Bot lacks destination posting permission.")
+            preflight_failure("DESTINATION_POST_PERMISSION", "Bot lacks destination posting permission.")
         print(f"{label} channel access: OK", flush=True)
 
-    webhook = telegram_request(token, "getWebhookInfo", {})
+    webhook = preflight_request(telegram_request, "WEBHOOK", token, "getWebhookInfo", {})
     if webhook.get("url"):
-        raise SystemExit("Bot has an active webhook; polling requires separate review.")
+        preflight_failure("WEBHOOK_ACTIVE", "Bot has an active webhook; polling requires separate review.")
     print("Polling configuration: OK (no intake updates consumed)", flush=True)
 
 
@@ -90,3 +92,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
