@@ -1,4 +1,6 @@
 """Read-only production watchdog. Never poll, send, retry or initialize a DB."""
+import base64
+import binascii
 import io
 import json
 import os
@@ -24,6 +26,44 @@ def expiry(value, today):
     if remaining <= 0:
         return "due"
     return "due_soon" if remaining <= 7 else "ok"
+
+
+def _turso_claim(token):
+    """Read an untrusted expiration hint, never a credential validity decision."""
+    if not token or len(token) > 16384:
+        return "unknown", None
+    parts = token.split(".", 2)
+    if len(parts) != 3 or not all(re.fullmatch(r"[A-Za-z0-9_-]+", p) for p in parts):
+        return "unknown", None
+    payload = parts[1]
+    try:
+        raw = base64.b64decode(payload + "=" * (-len(payload) % 4), altchars=b"-_", validate=True)
+        claims = json.loads(raw.decode("utf-8"))
+        if not isinstance(claims, dict):
+            return "unknown", None
+        if "exp" not in claims:
+            return "no_exp_claim", None
+        if type(claims["exp"]) not in (int, float):
+            return "unknown", None
+        return "unverified_exp", datetime.fromtimestamp(claims["exp"], UTC).date()
+    except (ValueError, OverflowError, OSError, binascii.Error, RecursionError):
+        return "unknown", None
+
+
+def turso_expiry(today, metrics):
+    source, hint = _turso_claim(os.getenv("TURSO_AUTH_TOKEN"))
+    metrics["claim_status"] = source
+    metadata = os.getenv("TURSO_TOKEN_EXPIRES_ON")
+    configured = expiry(metadata, today)
+    if configured == "invalid_metadata":
+        return configured
+    if hint is None:
+        return configured if metadata else source
+    if metadata:
+        deadline = date.fromisoformat(metadata)
+        metrics["dates_differ"] = hint != deadline
+        hint = min(hint, deadline)
+    return expiry(hint.isoformat(), today)
 
 
 def telegram():
@@ -98,7 +138,7 @@ def run(now):
         "turso_journal": lambda: journal(now, metrics),
         "cloud_schedule": lambda: schedule(now, metrics),
         "telegram_expiry": lambda: expiry(os.getenv("TELEGRAM_TOKEN_EXPIRES_ON"), now.date()),
-        "turso_expiry": lambda: expiry(os.getenv("TURSO_TOKEN_EXPIRES_ON"), now.date()),
+        "turso_expiry": lambda: turso_expiry(now.date(), metrics),
     }
     failed = False
     for name, check in checks.items():
@@ -112,7 +152,7 @@ def run(now):
         level = "error"
         if result in ("ok", "in_flight"):
             level = "info"
-        elif result in ("due_soon", "quiet_24h", "no_history", "unknown"):
+        elif result in ("due_soon", "quiet_24h", "no_history", "unknown", "no_exp_claim"):
             level = "warning"
         print(json.dumps({"check": name, "status": result, "level": level,
                           "health_utc": now.isoformat(), **metrics}), flush=True)
