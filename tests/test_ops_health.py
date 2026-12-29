@@ -1,3 +1,4 @@
+import base64
 import io
 import os
 import sqlite3
@@ -15,6 +16,36 @@ ENV = {"GITHUB_ACTIONS": "true", "GH_TOKEN": "fixture_secret",
 
 @patch.dict(os.environ, ENV, clear=True)
 class TestHealth(unittest.TestCase):
+    def test_turso_expiry_hints(self):
+        def token(payload):
+            body = base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=")
+            return "e30." + body + ".fixture_secret"
+
+        soon = int((NOW + timedelta(days=4)).timestamp())
+        near = token('{"exp":%d}' % soon)
+        for value, metadata, expected in (
+                (near, "", "due_soon"),
+                (near, "2027-03-01", "due_soon"),
+                (near, "2026-12-29", "due"),
+                (near, "invalid", "invalid_metadata"),
+                (token('{}'), "", "no_exp_claim"),
+                (token('{}'), "2027-05-01", "ok"),
+                (token('{"exp":true}'), "", "unknown"),
+                (token('{"exp":1e500}'), "", "unknown"),
+                (token('{"exp":0}'), "", "due"),
+                (token('not json'), "", "unknown"),
+                ("opaque", "2026-12-28", "due"),
+                (near + "a" * 17000, "", "unknown")):
+            with self.subTest(expected=expected), patch.dict(os.environ, {
+                    "TURSO_AUTH_TOKEN": value, "TURSO_TOKEN_EXPIRES_ON": metadata}):
+                metrics = {}
+                self.assertEqual(ops.turso_expiry(NOW.date(), metrics), expected)
+                self.assertNotIn("fixture_secret", str(metrics))
+                if metadata == "2027-03-01":
+                    self.assertTrue(metrics["dates_differ"])
+                if metadata == "2027-05-01":
+                    self.assertEqual(metrics["claim_status"], "no_exp_claim")
+
     def test_expiry_boundaries(self):
         for value, expected in ((None, "unknown"), ("fixture_secret", "invalid_metadata"),
                                 ("2026-02-31", "invalid_metadata"), ("2026-12-29", "due"),
