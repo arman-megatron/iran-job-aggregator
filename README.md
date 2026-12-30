@@ -447,3 +447,31 @@ new publishing restrictions or durable queue changes.
 
 Persistent queue/DLQ, production backup and restore, visual mobile acceptance,
 independent taxonomy calibration and live operational drills remain pending.
+
+### Two-checkpoint offline operations and analytics
+
+Checkpoint one:
+- [Recovery reconciliation](docs/recovery-reconciliation.md) verifies a sealed
+  independent local export, backup and isolated restore, including full row
+  equality. A private receipt never proves real cloud freshness or approval.
+- [Incident triage](docs/reconciliation-triage.md) classifies unresolved journal
+  evidence offline without authorizing retry, recovery or release.
+- [Product KPI evidence](docs/product-kpis.md) exports count-only JSON/CSV
+  with explicit denominators and separate UTC review and Tehran publication
+  scopes. Unknown data is not zero.
+
+Checkpoint two:
+- [Field completeness](docs/field-completeness.md) reports optional-field
+  disclosure from structurally valid provided editorial observations, with
+  unknown, omitted and invalid inputs distinguished.
+- [Architecture and data boundaries](docs/architecture-and-data.md) documents
+  the existing flow, ERD and data dictionary without a schema migration.
+- [Development workflow](docs/development-workflow.md) specifies two consecutive
+  staging checkpoints, independent review and one combined PR test gate.
+
+No live operational changes, production export, migration, new source or
+real report data was added by this checkpoint. The authorized operator must
+verify fresh private production evidence before persistent queue changes.
+
+Open the [local RTL KPI dashboard](docs/product-kpi-dashboard.md) to review
+count-only JSON privately. This is not a deployed administrative interface.
