@@ -412,3 +412,22 @@ defines job families, role subtypes and independent metadata dimensions. The
 offline comparison tool measures reviewer agreement and unknown counts; it
 is not an automatic classifier. No production schema or card changes until
 calibration and the backup/restore operational gate are complete.
+
+## Parallel milestone development
+
+The [integration workflow](docs/development-workflow.md) groups independent
+design, backend, infrastructure and data work into reviewed checkpoints.
+
+Offline tools prepared for the next milestone:
+
+- [Mobile card preview](docs/card-preview.md) using the existing renderer.
+- [Release policy planner](docs/release-policy.md) for explicit Tehran windows
+  and daily caps, not connected to production yet.
+- [Daily publication report](docs/publication-report.md) from a private snapshot.
+- [Weekly source supply report](docs/source-weekly-review.md) from manually
+  recorded bounded reviews.
+
+These tools do not change production schedule, source authorization, editorial
+data, database schema, delivery behavior or recipient. Operational recovery
+evidence and product policy decisions are still required before activation of
+new publishing restrictions or durable queue changes.
