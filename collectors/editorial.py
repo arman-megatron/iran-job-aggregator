@@ -8,14 +8,23 @@ from publishers.cards import public_message
 BATCH = Path(__file__).resolve().parents[1] / "editorial" / "batch.json"
 
 
-def collect_batch(intake, path=BATCH, today=None):
+def collect_batch(intake, path=BATCH, today=None, *, diagnostics=None):
+    """Load verified current-UTC-day rows; optionally report count-only dispositions.
+
+    Diagnostics are committed to the caller only if the entire batch is valid.
+    A stale verification and an explicitly expired deadline are distinct; neither
+    implies that the original source was accessed or checked in this cycle.
+    """
     today = today or utc_today()
     items = load_items(path)
     jobs = []
     seen = set()
+    counts = {"editorial_batch_total": len(items), "editorial_stale_review": 0,
+              "editorial_deadline_expired": 0}
     for item in items:
         record = EditorialRecord.from_item(item)
-        if record.effective_status(today) == "future_verification":
+        status = record.effective_status(today)
+        if status == "future_verification":
             raise ValueError("Invalid verification date")
         lines = ["Publish: yes", "Link: " + item["link"]]
         lines.extend(f"{k}: {v}" for k, v in item.items()
@@ -27,6 +36,12 @@ def collect_batch(intake, path=BATCH, today=None):
         row = (0, *job[2:6], job[0], *job[6:])
         if not eligible_for_publication(row) or len(public_message(row).encode("utf-16-le")) > 8000:
             raise ValueError("Invalid public vacancy")
-        if record.effective_status(today) == "current_review":
+        if status == "current_review":
             jobs.append((*job[:5], record.verified.isoformat(), *job[6:]))
+        elif status == "stale_verification":
+            counts["editorial_stale_review"] += 1
+        elif status == "expired":
+            counts["editorial_deadline_expired"] += 1
+    if diagnostics is not None:
+        diagnostics.update(counts)
     return jobs
