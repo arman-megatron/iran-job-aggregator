@@ -58,6 +58,9 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
     summary = {
         "telegram_pending": len(pending),
         "editorial_current": 0,
+        "editorial_batch_total": 0,
+        "editorial_stale_review": 0,
+        "editorial_deadline_expired": 0,
         "editorial_inserted": 0,
         "editorial_duplicate": 0,
         "editorial_expired": 0,
@@ -67,7 +70,7 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
     }
     if production:
         from collectors.editorial import collect_batch
-        batch = collect_batch(collector.source_chat_id)
+        batch = collect_batch(collector.source_chat_id, diagnostics=summary)
         summary["editorial_current"] = len(batch)
         if batch:
             editorial_stats = ingest_jobs(batch, db_path, refresh_verified=True)
@@ -97,7 +100,10 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
     pending = list({job[0]: job for job in pending}.values())
     if production:
         before = len(pending)
-        pending = [job for job in pending if eligible_for_publication(job) and len(format_job(job, True).encode("utf-16-le")) // 2 <= 4000]
+        policy_eligible = [job for job in pending if eligible_for_publication(job)]
+        policy_excluded = before - len(policy_eligible)
+        pending = [job for job in policy_eligible if len(format_job(job, True).encode("utf-16-le")) // 2 <= 4000]
+        length_excluded = len(policy_eligible) - len(pending)
         print(f"Public eligibility exclusions: {before - len(pending)}", flush=True)
     print(f"Total eligible jobs: {len(pending)}", flush=True)
     count = 0
@@ -118,7 +124,11 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
         outcome = ("preview" if not publish else "sent" if count else
                    "no_eligible" if not pending else "deferred_or_resolved")
         print(json.dumps({"event": "production_cycle_summary", **summary,
+                          "candidates_before_public_checks": before,
+                          "public_policy_excluded": policy_excluded,
+                          "message_length_excluded": length_excluded,
                           "eligibility_excluded": before - len(pending),
+                          "candidate_limit_excluded": max(0, len(pending) - MAX_PUBLICATIONS) if publish else 0,
                           "eligible": len(pending), "sent": count,
                           "eligible_without_confirmed_send": len(pending) - count,
                           "outcome": outcome}), flush=True)

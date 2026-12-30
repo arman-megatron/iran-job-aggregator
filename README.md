@@ -475,3 +475,17 @@ verify fresh private production evidence before persistent queue changes.
 
 Open the [local RTL KPI dashboard](docs/product-kpi-dashboard.md) to review
 count-only JSON privately. This is not a deployed administrative interface.
+
+### Source, data quality and publication handoff
+- [Source handoff](docs/source-handoff.md) reconciles bounded source review,
+  proposed batch and current local ready queue without claiming live sends.
+- [Explicit dimensions](docs/explicit-dimensions.md) extracts known structured
+  signals for seniority, skills, workload, engagement and presence from
+  existing editorial fields; unclear data remains unknown, not rejected.
+- [Cycle inventory diagnostics](docs/cycle-inventory-diagnostics.md) distinguish
+  stale reviews, explicit deadlines, policy and length exclusions in
+  count-only successful-cycle logs. They do not change eligibility, schedule,
+  destination, one-send policy, pacing or uncertain-send protections.
+
+An editorial batch is changed only in a separate reviewed editorial PR.
+No new source, schema change, production retry or manual dispatch is needed.
