@@ -12,7 +12,10 @@ messages, restricted content, automated bulk downloads, or additional sources.
    2026-12-29 review.
 2. Search LinkedIn for public employer recruitment posts with a direct activity
    URL, Iran location, actual application route, explicit public sharing intent
-   and verifiable publication date. Company profiles and generic jobs pages are
+   and verifiable publication date. Do not require the literal word “reshare” or
+   “بازنشر” in the text or search query: public visibility and an employer’s
+   recruitment/share intent must be observed, not inferred from a search hit.
+   Company profiles and generic jobs pages are
    not sufficient.
 3. Review each of the nine public Telegram sources individually. Click only an
    original post relevant to recruitment. Do not rely on previews with no date
@@ -34,7 +37,16 @@ messages, restricted content, automated bulk downloads, or additional sources.
 
 Start from an empty record each run. Check one public latest page per source or
 one targeted public search if no page is available. For LinkedIn use a public
-post search such as `site:linkedin.com/posts/ استخدام ایران بازنشر`. For each
+post search using a rotating role/region or employer-hiring keyword, such as
+`site:linkedin.com/posts/ استخدام تهران`,
+`site:linkedin.com/posts/ hiring Iran`, or
+`site:linkedin.com/posts/ فرصت شغلی`. These are alternative queries across
+limited runs, not permission for additional bulk searches or opening more than
+the original limits. A user may voluntarily provide direct public employer
+post URLs from their own viewing; count them against the same LinkedIn and
+total caps, and independently inspect the original publicly accessible post.
+A private/personal feed, screenshot or copied caption without accessible
+original evidence does not authorize publication. For each
 approved Telegram channel use its public `https://t.me/s/<channel>` preview.
 Do not log in, follow external aggregators, enumerate post IDs, or try alternate
 routes around an access restriction. Inspect at most four individual postings
@@ -83,6 +95,37 @@ Reviewed must equal verified plus rejected. Do not include names, URLs, tokens
 or notes in this report. Use UTF-8 JSON up to 16 KiB. Preserve the summary in
 private run history even on zero-result runs. If there are no eligible new
 items, leave the batch unchanged and do not open a PR or repeat dispatch.
+
+
+## Acceptance and prioritization are separate
+
+The quality score measures disclosed information, not employer reliability or
+applicant fit; it is not an acceptance threshold. Salary, benefits, deadline
+and other unannounced optional fields are not required for publication and
+must not be invented. An actual employer/title, at least known location or
+work information and at least known experience, duties or skills are necessary
+for a useful structured editorial card. Source access, employer attribution,
+application route, share permission, open vacancy, and duplicate/history
+review remain independent manual verification checks.
+
+Prefer the last 48 hours, but a known posting age beyond 48 hours is a soft
+prioritization signal, not by itself proof of expiration. An older listing
+may only enter the batch if separately verified as still open and relevant,
+with a current-UTC-day review, verifiable publication date and trustworthy
+application route. No timestamp or missing access evidence remains a hold
+or an accurately recorded rejection reason for the current review, not
+evidence that the market is empty. Do not invent dates, auto-approve unseen
+posts, treat a generic profile as an employer post, or confuse a stale manual
+review date with the date of the listing.
+
+To learn whether discovery or validation is limiting the yield, start with a
+small consensually provided set of direct public LinkedIn URLs that an operator
+actually found. For each allowed capped review, distinguish original link
+accessible, evidence incomplete/hold, hard failure, and ready for editor.
+A voluntary sample is neither a market census nor measured recall without a
+known reference set. The existing limit of three selections per run is not a
+target that must be met. No change to source authorization, cadence, publication
+policy, expiry or history rules is made by this clarification.
 
 ## Review record (2026-12-29)
 

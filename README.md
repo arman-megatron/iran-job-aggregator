@@ -489,3 +489,9 @@ count-only JSON privately. This is not a deployed administrative interface.
 
 An editorial batch is changed only in a separate reviewed editorial PR.
 No new source, schema change, production retry or manual dispatch is needed.
+
+### Editorial discovery and cycle diagnostics
+
+- [LinkedIn discovery handoff](docs/linkedin-discovery-handoff.md): bounded offline planning of public employer-post links; never evidence of access or eligibility.
+- [Review diagnostics](docs/review-diagnostics.md): distinguish hard rejection, pending manual evidence and optional transparency gaps using the editorial review policy.
+- [Cycle reconciliation](docs/cycle-reconciliation.md): count-only comparison of observed scheduled and push cycles; no live queue inference or retry authorization.
