@@ -13,6 +13,14 @@ import requests
 from storage.connection import CLOUD_DB, database_connection
 from tools.telegram_smoke import verify_connection
 
+# Two missed half-hour slots plus tolerance for GitHub's best-effort scheduler.
+SCHEDULE_WARN = timedelta(minutes=75)
+SCHEDULE_ERROR = timedelta(hours=3)
+
+
+def whole_minutes(delta):
+    return int(delta.total_seconds() // 60)
+
 
 def expiry(value, today, metrics=None):
     if not value:
@@ -101,7 +109,9 @@ def journal(now, metrics):
             FROM publication_attempts
         """, (destination,)).fetchone()
     if latest:
-        metrics["last_publication_utc"] = datetime.fromisoformat(latest).replace(tzinfo=UTC).isoformat()
+        published = datetime.fromisoformat(latest).replace(tzinfo=UTC)
+        metrics["last_publication_utc"] = published.isoformat()
+        metrics["publication_age_minutes"] = whole_minutes(now - published)
     if oldest:
         age = now - datetime.fromisoformat(oldest).replace(tzinfo=UTC)
         return "review_required" if age >= timedelta(minutes=20) else "in_flight"
@@ -128,25 +138,45 @@ def schedule(now, metrics):
     runs = response.json()["workflow_runs"]
     if not runs:
         return "no_schedule"
-    latest = max(runs, key=lambda row: row["created_at"])
-    age = now - datetime.fromisoformat(latest["created_at"])
-    metrics["last_scheduled_start_utc"] = datetime.fromisoformat(latest["created_at"]).isoformat()
-    successes = [datetime.fromisoformat(row["created_at"]) for row in runs
+    # GitHub's created_at is the trigger creation timestamp, not runner start.
+    # Parse before sorting so equivalent offsets are compared chronologically.
+    ordered = sorted(
+        ((datetime.fromisoformat(row["created_at"]), row) for row in runs),
+        key=lambda pair: pair[0], reverse=True,
+    )
+    latest_at, _ = ordered[0]
+    age = now - latest_at
+    metrics["last_scheduled_start_utc"] = latest_at.astimezone(UTC).isoformat()
+    metrics["schedule_age_minutes"] = whole_minutes(age)
+    metrics["schedule_sample_size"] = len(ordered)
+    gaps = [a[0] - b[0] for a, b in zip(ordered, ordered[1:])]
+    if gaps:
+        metrics["max_recent_schedule_gap_minutes"] = whole_minutes(max(gaps))
+        metrics["recent_delayed_gaps"] = sum(gap >= SCHEDULE_WARN for gap in gaps)
+    successes = [at for at, row in ordered
                  if row["status"] == "completed" and row["conclusion"] == "success"]
     if successes:
-        metrics["last_successful_scheduled_start_utc"] = max(successes).isoformat()
+        success_at = successes[0]
+        metrics["last_successful_scheduled_start_utc"] = success_at.astimezone(UTC).isoformat()
+        metrics["successful_schedule_age_minutes"] = whole_minutes(now - success_at)
+
     if age < timedelta(minutes=-5):
         return "clock_error"
-    if age >= timedelta(hours=12):
+    if age >= SCHEDULE_ERROR:
         return "stale"
-    completed = [row for row in runs if row["status"] == "completed"]
+    completed = [(at, row) for at, row in ordered if row["status"] == "completed"]
     if not completed:
         return "no_completed_run"
-    last = max(completed, key=lambda row: row["created_at"])
+    last_at, last = completed[0]
     if last["conclusion"] != "success":
         return "last_failed"
-    if now - datetime.fromisoformat(last["created_at"]) >= timedelta(hours=12):
+    success_age = now - last_at
+    if success_age >= SCHEDULE_ERROR:
         return "stale_success"
+    if age >= SCHEDULE_WARN:
+        return "schedule_delayed"
+    if success_age >= SCHEDULE_WARN:
+        return "success_delayed"
     return "ok"
 
 
@@ -174,7 +204,8 @@ def run(now):
         if result in ("ok", "in_flight", "not_configured"):
             level = "info"
         elif result in ("due_soon", "quiet_24h", "no_history", "unknown", "no_exp_claim",
-                        "review_due", "review_soon", "check_dates"):
+                        "review_due", "review_soon", "check_dates", "schedule_delayed",
+                        "success_delayed"):
             level = "warning"
         print(json.dumps({"check": name, "status": result, "level": level,
                           "health_utc": now.isoformat(), **metrics}), flush=True)

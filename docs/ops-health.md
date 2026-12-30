@@ -2,7 +2,7 @@
 
 On main with PRODUCTION_ENABLED=true,
 run Actions → Read-only aggregator health → Run workflow, or wait for the next
-scheduled check (minute 23 every six hours UTC). Each run uses existing Actions
+scheduled check (minute 23 of every hour UTC). Each run uses existing Actions
 minutes and Turso read quota. No extra hosted service is required. Set alerts
 for failed Actions runs in your GitHub notification preferences if desired.
 Warnings appear in Actions annotations, without a separate notification service.
@@ -17,15 +17,56 @@ logs. Use the existing GitHub Actions secrets and protected main branch.
   last_successful_scheduled_start_utc refer to creation times of collector runs,
   not watchdog executions. Push and manual runs are excluded. A missing success
   timestamp means none was found within the bounded history or lookup failed.
-  A completed run does not imply publication. Delays over 12h or a failed latest
-  completed collector run produce a failed check. Inspect the collector logs.
+  A completed run does not imply publication. The half-hour collector is
+  best-effort. At 75 minutes since the latest scheduled creation or latest
+  successful scheduled creation, the check warns. At 180 minutes it fails.
+  The most recent failed completed collector also fails the check. The
+  age in minutes, sample size, largest observed gap between scheduled
+  creations and number of gaps at least 75 minutes are logged to show cadence.
+  Historical gaps alone do not fail a currently healthy collector.
+  Check the collector logs and the platform's Actions status.
 - last_publication_utc is the last confirmed sent journal entry for the configured
   production destination, including pushes. No history or a 24h gap triggers a
-  warning. Inspect candidate counts and rejection reasons before assuming outage.
+  warning. The log also shows publication_age_minutes. Inspect candidate counts
+  and rejection reasons before assuming outage.
   A sending claim older than 20 minutes anywhere requires manual review. Never
   replay or release it based on this check alone.
 - Monitor and collector share GitHub scheduling. A platform-wide outage may
   suppress both. This is not an independent availability guarantee.
+
+## Reading a quiet channel
+
+The collector is scheduled twice an hour (UTC minutes 7 and 37). Actual
+trigger creation may be delayed or omitted by GitHub. A push changing the
+editorial batch can trigger an additional cycle. A successful scheduled run
+with zero eligible jobs has nothing to send. The editorial review is a
+separate supply process and does not run every time the publisher runs.
+
+Each completed production cycle logs a count-only JSON event,
+`production_cycle_summary`, in addition to the existing text logs:
+
+| Field | Interpretation |
+| --- | --- |
+| editorial_current | Entries with a current review date in the batch |
+| editorial_inserted / duplicate / expired | Counts from editorial ingestion |
+| telegram_pending / curated_pending | Jobs selected from each intake before public eligibility filtering |
+| web_sources_configured / web_sources_failed | Authorized directories configured and collection failures |
+| eligibility_excluded / eligible | Public filtering exclusions and eligible candidates |
+| sent | Confirmed sends in this cycle |
+| eligible_without_confirmed_send | Eligible candidates minus confirmed sends, not an authoritative persistent queue count |
+| outcome | preview, no_eligible, sent, or deferred_or_resolved |
+
+A zero candidate count is evidence of no eligible supply in the run, not
+evidence of no vacancies on the original websites. A nonzero eligible count
+with zero sends can be normal pacing or a previously resolved claim. Inspect
+the publication journal when necessary; never dispatch again solely for an
+empty channel. The watchdog never retries or sends.
+
+The hourly watchdog increases read-only Actions usage compared with the
+previous six-hour schedule (up to 24 intended runs/day). No new service,
+network source, credential, or automatic publishing retry is introduced.
+For dependable half-hour delivery, a separate scheduler and a steady supply
+of verified vacancies are needed. Neither is guaranteed by this watchdog.
 
 ## Token lifecycle
 

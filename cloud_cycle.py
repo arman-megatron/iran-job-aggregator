@@ -55,13 +55,28 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
     pending = get_pending_jobs(db_path, "telegram", collector.source_chat_ids)
     print(f"Telegram: {stats}; pending: {len(pending)}", flush=True)
 
+    summary = {
+        "telegram_pending": len(pending),
+        "editorial_current": 0,
+        "editorial_inserted": 0,
+        "editorial_duplicate": 0,
+        "editorial_expired": 0,
+        "curated_pending": 0,
+        "web_sources_configured": len(sources),
+        "web_sources_failed": 0,
+    }
     if production:
         from collectors.editorial import collect_batch
         batch = collect_batch(collector.source_chat_id)
+        summary["editorial_current"] = len(batch)
         if batch:
-            print("Editorial:", ingest_jobs(batch, db_path, refresh_verified=True), flush=True)
+            editorial_stats = ingest_jobs(batch, db_path, refresh_verified=True)
+            print("Editorial:", editorial_stats, flush=True)
+            for key in ("inserted", "duplicate", "expired"):
+                summary["editorial_" + key] = editorial_stats[key]
         links = get_pending_jobs(db_path, "curated-link", {collector.source_chat_id})
         print(f"Curated links pending: {len(links)}", flush=True)
+        summary["curated_pending"] = len(links)
         pending.extend(links)
 
     source_failure = False
@@ -70,6 +85,7 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
             jobs, skipped, discovered = fetch_directory(source)
         except (requests.RequestException, RuntimeError, ValueError, OSError):
             source_failure = True
+            summary["web_sources_failed"] += 1
             print(f"Web source {index}: collection failed; no queued jobs selected.", flush=True)
             continue
         stats = ingest_jobs(jobs, db_path)
@@ -84,6 +100,7 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
         pending = [job for job in pending if eligible_for_publication(job) and len(format_job(job, True).encode("utf-16-le")) // 2 <= 4000]
         print(f"Public eligibility exclusions: {before - len(pending)}", flush=True)
     print(f"Total eligible jobs: {len(pending)}", flush=True)
+    count = 0
     if publish:
         if production:
             # Publisher claims atomically and sends at most one; retain the bounded
@@ -95,6 +112,16 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
         print(f"Published jobs: {count}", flush=True)
     else:
         print("Preview mode: no messages sent", flush=True)
+    if production:
+        # Operational counts only. Unconfirmed candidates can be deferred or
+        # resolved elsewhere; they are not an authoritative remaining queue.
+        outcome = ("preview" if not publish else "sent" if count else
+                   "no_eligible" if not pending else "deferred_or_resolved")
+        print(json.dumps({"event": "production_cycle_summary", **summary,
+                          "eligibility_excluded": before - len(pending),
+                          "eligible": len(pending), "sent": count,
+                          "eligible_without_confirmed_send": len(pending) - count,
+                          "outcome": outcome}), flush=True)
     return int(source_failure)
 
 
