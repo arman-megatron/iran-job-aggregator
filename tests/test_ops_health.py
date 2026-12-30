@@ -118,6 +118,7 @@ class TestHealth(unittest.TestCase):
         metrics = {}
         self.assertEqual(ops.journal(NOW, metrics), "quiet_24h")
         self.assertEqual(metrics["last_publication_utc"], "2026-12-28T10:00:00+00:00")
+        self.assertEqual(metrics["publication_age_minutes"], 1440)
         db.execute("PRAGMA query_only=OFF")
         db.execute("INSERT INTO publication_attempts VALUES ('sending','-1001','2026-12-29 09:55:00',null)")
         self.assertEqual(ops.journal(NOW, {}), "in_flight")
@@ -134,10 +135,52 @@ class TestHealth(unittest.TestCase):
         self.assertEqual(metrics["last_successful_scheduled_start_utc"], "2026-12-29T08:30:00+00:00")
         self.assertFalse(get.call_args.kwargs["allow_redirects"])
         get.return_value.json.return_value = {"workflow_runs": [ok]}
-        self.assertEqual(ops.schedule(NOW, {}), "ok")
+        self.assertEqual(ops.schedule(NOW, {}), "schedule_delayed")
         self.assertEqual(ops.schedule(NOW + timedelta(hours=12), {}), "stale")
         get.return_value.status_code = 403
         self.assertEqual(ops.schedule(NOW, {}), "api_unavailable")
+
+    @patch("tools.ops_health.requests.get")
+    def test_schedule_cadence_boundaries_and_active_run(self, get):
+        get.return_value.status_code = 200
+
+        def row(minutes, status="completed", conclusion="success"):
+            return {"status": status, "conclusion": conclusion,
+                    "created_at": (NOW - timedelta(minutes=minutes)).isoformat()}
+
+        for age, expected in ((29, "ok"), (74, "ok"), (75, "schedule_delayed"),
+                              (179, "schedule_delayed"), (180, "stale")):
+            with self.subTest(age=age):
+                get.return_value.json.return_value = {"workflow_runs": [row(age)]}
+                metrics = {}
+                self.assertEqual(ops.schedule(NOW, metrics), expected)
+                self.assertEqual(metrics["schedule_age_minutes"], age)
+                self.assertEqual(metrics["schedule_sample_size"], 1)
+        for previous, expected in ((74, "ok"), (75, "success_delayed"),
+                                   (180, "stale_success")):
+            get.return_value.json.return_value = {"workflow_runs": [
+                row(previous), row(2, "in_progress", None)]}
+            self.assertEqual(ops.schedule(NOW, {}), expected)
+        # Recovered scheduling reports historical gaps without failing a fresh run.
+        get.return_value.json.return_value = {"workflow_runs": [
+            row(260), row(15), row(45), row(90)]}
+        metrics = {}
+        self.assertEqual(ops.schedule(NOW, metrics), "ok")
+        self.assertEqual(metrics["max_recent_schedule_gap_minutes"], 170)
+        self.assertEqual(metrics["recent_delayed_gaps"], 1)
+        self.assertEqual(metrics["successful_schedule_age_minutes"], 15)
+
+    @patch("tools.ops_health.schedule", return_value="schedule_delayed")
+    @patch("tools.ops_health.journal", return_value="ok")
+    @patch("tools.ops_health.telegram", return_value="ok")
+    def test_delayed_schedule_warns_and_stale_schedule_fails(self, telegram, journal, schedule):
+        log = io.StringIO()
+        with redirect_stdout(log):
+            self.assertEqual(ops.run(NOW), 0)
+            schedule.return_value = "stale"
+            self.assertEqual(ops.run(NOW), 1)
+        self.assertIn("::warning title=Aggregator health::cloud_schedule schedule_delayed", log.getvalue())
+        self.assertIn("::error title=Aggregator health::cloud_schedule stale", log.getvalue())
 
     @patch("tools.ops_health.schedule", return_value="ok")
     @patch("tools.ops_health.journal", return_value="quiet_24h")
