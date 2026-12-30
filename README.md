@@ -404,3 +404,11 @@ Use the [private backup and isolated restore runbook](docs/backup-recovery.md)
 to protect both jobs and the publication journal. The offline tool and tests
 never publish or connect to Turso. A fresh private production export and
 isolated restore reconciliation are required before production schema changes.
+
+## Job taxonomy (offline draft)
+
+The [job taxonomy and reviewer calibration protocol](docs/job-taxonomy.md)
+defines job families, role subtypes and independent metadata dimensions. The
+offline comparison tool measures reviewer agreement and unknown counts; it
+is not an automatic classifier. No production schema or card changes until
+calibration and the backup/restore operational gate are complete.
