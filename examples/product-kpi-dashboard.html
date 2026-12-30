@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Iran Job Aggregator | نمای تحلیلی آفلاین</title>
+  <style>
+    :root{color-scheme:light;--bg:#f4f6f7;--surface:#fff;--line:#dce4e5;--ink:#172e32;--muted:#607378;--teal:#086f6a;--teal-soft:#e1f3ee;--amber:#9b6212;--amber-bg:#fff2da;--slate:#436175;--radius:15px}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 Tahoma,Arial,sans-serif}
+    header{background:#102f35;color:#f5fcfc;border-bottom:1px solid #15444b}
+    .wrap{max-width:1220px;margin:auto;padding:0 28px}.top{min-height:84px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:13px;font-size:15px;font-weight:bold}.mark{width:37px;height:37px;background:#d7f0e9;border-radius:10px;display:grid;place-items:center;color:#163d40;font-size:19px;direction:ltr}
+    .mode{font-size:12px;border:1px solid #6b9092;border-radius:999px;padding:4px 12px;color:#d9eae8}
+    main{padding-block:30px 48px!important}.heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:20px}
+    h1{font-size:clamp(23px,3vw,32px);line-height:1.45;margin:0 0 5px}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 8px}p{margin:0}
+    .muted{color:var(--muted);font-size:13px}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .file-label,button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border:1px solid var(--teal);border-radius:8px;font:inherit;font-weight:bold;cursor:pointer;background:var(--teal);color:white}
+    button{background:var(--surface);color:var(--teal)}button:disabled{opacity:.5;cursor:default}
+    input[type=file]{position:absolute;width:1px;height:1px;opacity:0}input:focus-visible+.file-label,button:focus-visible,summary:focus-visible{outline:3px solid #b26a05;outline-offset:3px}
+    .notice{border:1px solid #ccdedc;background:#e8f4f0;border-radius:9px;padding:11px 15px;margin-bottom:20px;font-size:13px;color:#244a4b}.notice.warning{background:var(--amber-bg);border-color:#e8ca99;color:#744709}.notice.error{background:#fff0ee;border-color:#e5b3ad;color:#8f2f28}
+    .sections{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.section{grid-column:span 12;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:21px;min-width:0}.section.half{grid-column:span 6}.section.wide{grid-column:span 8}.section.narrow{grid-column:span 4}
+    .section-heading{display:flex;justify-content:space-between;align-items:start;gap:8px;flex-wrap:wrap;margin-bottom:12px}.section-heading h2{margin:0}.date{direction:ltr;unicode-bidi:isolate;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+    .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.kpi{padding:15px;border:1px solid var(--line);border-radius:10px;background:#f9fbfb;min-height:105px}.kpi.primary{background:var(--teal-soft);border-color:#c5e1dc}.value{display:block;font-size:clamp(22px,3vw,32px);font-weight:bold;line-height:1.35;margin-top:8px;font-variant-numeric:tabular-nums}.value.unknown{font-size:20px;color:var(--muted)}.label{font-size:13px;color:#385457}.sub{font-size:11px;color:var(--muted)}
+    .empty{color:var(--muted);background:#f8fafb;border:1px dashed #cdd9db;border-radius:10px;padding:18px;text-align:center}
+    .chart{display:grid;gap:10px}.bar-row{display:grid;grid-template-columns:97px minmax(0,1fr) 83px;gap:10px;align-items:center;font-size:12px}.track{height:20px;background:#eff4f5;border-radius:5px;position:relative;overflow:hidden}.track .reviewed,.track .verified{position:absolute;inset-block:0;inset-inline-start:0;border-radius:5px}.track .reviewed{background:#c9dadd}.track .verified{background:var(--teal)}.track.missing{background:repeating-linear-gradient(45deg,#f3f5f6,#f3f5f6 5px,#e6ebed 5px,#e6ebed 10px)}.bar-label{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin:10px 0 16px}.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-left:5px;vertical-align:-1px}.dot.reviewed{background:#c9dadd}.dot.verified{background:var(--teal)}.dot.missing{background:#e6ebed;border:1px solid #cdd6da}
+    .scroll{overflow-x:auto;max-width:100%}table{width:100%;border-collapse:collapse;font-size:12px;text-align:right}th{color:var(--muted);font-weight:normal;background:#f4f7f7;padding:10px 8px;white-space:nowrap}td{padding:10px 8px;border-bottom:1px solid #edf1f2;vertical-align:middle}tr:last-child td{border-bottom:0}td.num,th.num{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}.source{direction:ltr;unicode-bidi:isolate;font-weight:bold;white-space:nowrap}.source-table{min-width:650px}.details-table{min-width:600px}
+    .stats{display:grid;gap:9px}.stat{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #edf1f2;font-size:13px}.stat:last-child{border-bottom:0}.stat strong{font-variant-numeric:tabular-nums}.status-note{font-size:12px;color:var(--muted);margin-top:12px}details summary{cursor:pointer;color:var(--teal);font-weight:bold;padding:4px 0}details[open] summary{margin-bottom:14px}.audit{margin-top:14px}
+    footer{border-top:1px solid var(--line);margin-top:21px;padding-top:13px;font-size:12px;color:var(--muted)}
+    @media(max-width:850px){.section.half,.section.wide,.section.narrow{grid-column:span 12}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:480px){.wrap{padding-inline:15px}.top{padding-block:12px;min-height:0}main{padding-block:21px 30px!important}.section{padding:15px}.sections{gap:12px}.kpi{padding:12px;min-height:98px}.bar-row{grid-template-columns:82px minmax(0,1fr) 67px;gap:5px;font-size:11px}.actions{width:100%}.file-label{flex:1}.heading{margin-bottom:15px}}
+  </style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><div class="mark" aria-hidden="true">IJ</div><span lang="en" dir="ltr">Iran Job Aggregator</span></div><div class="mode">نمای آفلاین · فقط خواندنی</div></div></header>
+<main class="wrap">
+  <div class="heading"><div><h1>پایش عرضه و انتشار</h1><p class="muted">مرور شواهد تجمیعی ثبت‌شده، نه وضعیت لحظه‌ای کانال</p></div><div class="actions"><input id="report" type="file" accept=".json,application/json"><label for="report" class="file-label">باز کردن گزارش JSON</label><button id="clear" type="button" disabled>پاک کردن</button></div></div>
+  <div id="notice" class="notice" role="status" aria-live="polite">برای مشاهده شاخص‌ها، فایل خروجی JSON ابزار product_kpis را انتخاب کنید. فایل فقط در همین مرورگر خوانده می‌شود.</div>
+  <div class="sections">
+    <section class="section"><div class="section-heading"><h2>شواهد بررسی منابع</h2><span id="window" class="date">UTC · —</span></div><div class="kpis" id="overview">
+      <div class="kpi"><span class="label">نوبت‌های ثبت‌شده</span><strong class="value unknown">—</strong></div><div class="kpi"><span class="label">مشاهدات بررسی‌شده</span><strong class="value unknown">—</strong></div><div class="kpi primary"><span class="label">مشاهدات تأییدشده</span><strong class="value unknown">—</strong></div><div class="kpi"><span class="label">نرخ تأیید از بررسی‌شده‌ها</span><strong class="value unknown">—</strong></div>
+    </div><p class="status-note">یک آگهی ممکن است در چند نوبت مشاهده شده باشد؛ این اعداد شمار یکتای فرصت‌ها نیستند.</p></section>
+    <section class="section wide"><div class="section-heading"><h2>بررسی روزانه (UTC)</h2></div><div class="legend"><span><i class="dot reviewed"></i>بررسی‌شده</span><span><i class="dot verified"></i>تأییدشده</span><span><i class="dot missing"></i>داده ثبت نشده</span></div><div id="chart" class="chart"><div class="empty">هنوز گزارشی باز نشده است.</div></div></section>
+    <section class="section narrow"><h2>وضعیت نوبت‌های منبع</h2><div id="statuses" class="stats"><div class="empty">—</div></div><p class="status-note">مسدود یا بررسی‌نشده با «بررسی شد اما تأیید نشد» متفاوت است.</p></section>
+    <section class="section"><div class="section-heading"><h2>مقایسه منابع مجاز</h2><span class="muted">فقط مشاهدات ثبت‌شده</span></div><div id="sources"><div class="empty">هنوز گزارشی باز نشده است.</div></div></section>
+    <section class="section"><div class="section-heading"><h2>دفتر ثبت انتشار</h2><span id="publication-date" class="date">Asia/Tehran · —</span></div><p id="publication-scope" class="muted">داده انتشار جدا از بازه UTC منابع است.</p><div id="publication" style="margin-top:12px"><div class="empty">گزارش انتشار ارائه نشده است.</div></div><p class="status-note">ارسال تأییدشده، ادعای وضعیت فعلی کانال نیست. تلاش نامطمئن مجوز ارسال مجدد نیست. شمار رکوردهای بدون journal معادل صف واجد شرایط نیست.</p></section>
+    <section class="section"><h2>شفافیت شاخص‌ها</h2><div id="quality" class="stats"><div class="empty">—</div></div><details class="audit"><summary>جزئیات کامل صورت، مخرج و مقدار شاخص‌ها</summary><div id="audit" class="scroll"><div class="empty">—</div></div></details><p class="status-note">«نامعلوم» و صفر متفاوت‌اند. درصد با مخرج صفر یا نامعلوم نمایش داده نمی‌شود. گزارش نرخ تبدیل بررسی به انتشار تولید نمی‌کند.</p></section>
+  </div>
+  <footer>پردازش محلی فایل؛ بدون اتصال شبکه، ارسال پیام، تغییر تنظیمات یا دسترسی به دیتابیس. اعتبار محتوای گزارش باید جداگانه بررسی شود.</footer>
+</main>
+<script>
+"use strict";
+const SOURCES=["jobinja","linkedin:post",...["biemp","ce_job","forte_openpositions","lianjob","mondjobs","remotejobs_ir","sharif_welding","tonhunt","welinkup"].map(x=>"telegram:"+x)];
+const STATUS=["unchecked","search_only","blocked","no_verified","verified"];
+const REASONS=["duplicate","date_unknown","no_apply"];
+const PUB=["confirmed_sent_on_day","confirmed_sent_snapshot","confirmed_sent_unknown_day","unresolved_started_on_day","unresolved_snapshot","unresolved_unknown_day","global_unresolved_snapshot","global_legacy_published_without_journal","global_unpublished_without_journal_snapshot","global_jobs_snapshot"];
+const DAILY=["review_runs_recorded","reviewed_candidate_observations","verified_candidate_observations","verified_percent_of_reviewed"];
+const WEEK=["review_runs_recorded","source_slots_recorded","observed_calendar_days_percent",...DAILY.slice(1),...STATUS.map(s=>"status_"+s),"direct_review_outcome_percent_of_recorded_slots",...REASONS.flatMap(r=>["rejected_"+r+"_observations","rejected_"+r+"_percent_of_reviewed"]),"unique_verified_vacancies","missing_field_job_percent","true_duplicate_vacancy_percent"];
+const SOURCE=["reviewed_candidate_observations","verified_candidate_observations","verified_percent_of_reviewed","share_of_reviewed_observations","share_of_verified_observations",...STATUS.map(s=>"status_"+s),...REASONS.flatMap(r=>["rejected_"+r+"_observations","rejected_"+r+"_percent_of_reviewed"])];
+const SCOPES=["all_recorded_destinations","selected_destination"];
+const $=id=>document.getElementById(id);
+const fa=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:2});
+const key=(group,source,day,metric)=>JSON.stringify([group,source,day,metric]);
+const isCount=x=>Number.isSafeInteger(x)&&x>=0;
+const exact=(o,keys)=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+function check(v){if(!v)throw new Error("invalid report");}
+function parseDay(v){check(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v.slice(0,4)!=="0000");const d=new Date(v+"T00:00:00Z");check(!Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===v);return d.getTime();}
+function rateMetric(m){return m.includes("_percent")||m.startsWith("share_of_");}
+function validateReport(report){
+  check(exact(report,["schema_version","source_window","publication_day","rows"])&&report.schema_version===1);
+  const w=report.source_window;
+  check(exact(w,["start_utc","end_utc","observed_days","run_count","all_days_observed","end_is_current_utc_day"]));
+  const start=parseDay(w.start_utc),end=parseDay(w.end_utc);
+  check(end-start===6*86400000&&end<=parseDay(new Date().toISOString().slice(0,10)));
+  check(isCount(w.observed_days)&&w.observed_days<=7&&isCount(w.run_count)&&w.run_count<=100&&w.run_count>=w.observed_days&&typeof w.all_days_observed==="boolean"&&w.all_days_observed===(w.observed_days===7)&&typeof w.end_is_current_utc_day==="boolean");
+  const days=Array.from({length:7},(_,i)=>new Date(start+i*86400000).toISOString().slice(0,10));
+  const p=report.publication_day;
+  if(p!==null){check(exact(p,["day_tehran","scope"])&&SCOPES.includes(p.scope));parseDay(p.day_tehran);}
+  const expected=new Map();
+  const expect=(g,s,d,metrics)=>metrics.forEach(m=>expected.set(key(g,s,d,m),rateMetric(m)?"percent":"count"));
+  expect("source_week",null,null,WEEK);days.forEach(d=>expect("source_day",null,d,DAILY));SOURCES.forEach(s=>expect("sources",s,null,SOURCE));expect("publication_day",null,p===null?null:p.day_tehran,PUB);
+  check(Array.isArray(report.rows)&&report.rows.length===expected.size);
+  const rows=new Map();
+  for(const r of report.rows){
+    check(exact(r,["group","source","day","metric","numerator","denominator","value","unit"]));
+    check(typeof r.group==="string"&&typeof r.metric==="string"&&(r.source===null||typeof r.source==="string")&&(r.day===null||typeof r.day==="string"));
+    const k=key(r.group,r.source,r.day,r.metric);
+    check(expected.has(k)&&!rows.has(k)&&r.unit===expected.get(k)&&(r.numerator===null||isCount(r.numerator))&&(r.denominator===null||isCount(r.denominator)));
+    if(r.unit==="count")check(r.denominator===null&&r.value===r.numerator);
+    else if(r.numerator===null||!r.denominator)check(r.value===null);
+    else check(r.numerator<=r.denominator&&typeof r.value==="number"&&Number.isFinite(r.value)&&r.value>=0&&r.value<=100&&Math.abs(r.value-100*r.numerator/r.denominator)<=0.005000001);
+    if(p===null&&r.group==="publication_day")check(r.value===null);
+    rows.set(k,r);
+  }
+  const get=(g,s,d,m)=>rows.get(key(g,s,d,m));
+  const val=(g,s,d,m)=>get(g,s,d,m).value;
+  const wv=m=>val("source_week",null,null,m);
+  const dv=(d,m)=>val("source_day",null,d,m);
+  check(wv("review_runs_recorded")===w.run_count&&wv("source_slots_recorded")===w.run_count*SOURCES.length);
+  check(get("source_week",null,null,"observed_calendar_days_percent").numerator===w.observed_days&&get("source_week",null,null,"observed_calendar_days_percent").denominator===7);
+  check(days.reduce((n,d)=>n+(dv(d,"review_runs_recorded")>0?1:0),0)===w.observed_days&&days.reduce((n,d)=>n+dv(d,"review_runs_recorded"),0)===w.run_count);
+  for(const d of days){
+    const n=dv(d,"review_runs_recorded"),a=dv(d,"reviewed_candidate_observations"),b=dv(d,"verified_candidate_observations"),rate=get("source_day",null,d,"verified_percent_of_reviewed");
+    check(isCount(n)&&((n===0&&a===null&&b===null)||(n>0&&isCount(a)&&isCount(b)&&b<=a))&&rate.numerator===b&&rate.denominator===a);
+  }
+  for(const m of ["reviewed_candidate_observations","verified_candidate_observations"]){
+    const sum=days.reduce((n,d)=>n+(dv(d,m)||0),0),sourceSum=SOURCES.reduce((n,s)=>n+(val("sources",s,null,m)||0),0);
+    check(wv(m)===(w.run_count?sum:null)&&sum===sourceSum);
+  }
+  check(wv("unique_verified_vacancies")===null&&wv("missing_field_job_percent")===null&&wv("true_duplicate_vacancy_percent")===null);
+  if(p!==null)check(PUB.every(m=>isCount(val("publication_day",null,p.day_tehran,m))));
+  return {report,days,get,val,wv,dv};
+}
+const LABEL={
+  review_runs_recorded:"نوبت‌های ثبت‌شده",source_slots_recorded:"نوبت‌های منبع ثبت‌شده",observed_calendar_days_percent:"پوشش روزهای ثبت‌شده",reviewed_candidate_observations:"مشاهدات بررسی‌شده",verified_candidate_observations:"مشاهدات تأییدشده",verified_percent_of_reviewed:"نرخ تأیید از بررسی‌شده‌ها",direct_review_outcome_percent_of_recorded_slots:"نرخ نتیجه بررسی مستقیم",share_of_reviewed_observations:"سهم از بررسی‌ها",share_of_verified_observations:"سهم از تأییدها",unique_verified_vacancies:"فرصت‌های یکتای تأییدشده",missing_field_job_percent:"نرخ اطلاعات ناقص",true_duplicate_vacancy_percent:"نرخ واقعی آگهی تکراری",
+  status_unchecked:"بررسی‌نشده",status_search_only:"فقط جست‌وجو",status_blocked:"غیرقابل دسترسی",status_no_verified:"بررسی شد · بدون تأیید",status_verified:"واجد شرایط",
+  rejected_duplicate_observations:"رد به علت تکرار",rejected_duplicate_percent_of_reviewed:"نرخ رد تکرار از بررسی‌ها",rejected_date_unknown_observations:"رد به علت تاریخ نامعلوم",rejected_date_unknown_percent_of_reviewed:"نرخ رد تاریخ نامعلوم",rejected_no_apply_observations:"رد به علت مسیر درخواست",rejected_no_apply_percent_of_reviewed:"نرخ رد مسیر درخواست",
+  confirmed_sent_on_day:"ارسال تأییدشده روز",confirmed_sent_snapshot:"ارسال تأییدشده در snapshot",confirmed_sent_unknown_day:"ارسال با تاریخ نامعلوم",unresolved_started_on_day:"تلاش نامطمئن شروع‌شده روز",unresolved_snapshot:"تلاش نامطمئن snapshot",unresolved_unknown_day:"تلاش نامطمئن با تاریخ نامعلوم",global_unresolved_snapshot:"تلاش نامطمئن همه مقصدها",global_legacy_published_without_journal:"رکورد قدیمی منتشرشده بدون journal",global_unpublished_without_journal_snapshot:"رکورد منتشرنشده بدون journal",global_jobs_snapshot:"کل رکوردهای snapshot"
+};
+const GROUP={source_week:"هفته UTC",source_day:"روز UTC",sources:"منبع",publication_day:"دفتر انتشار"};
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function fmt(value,unit){return value===null?"نامعلوم":fa.format(value)+(unit==="percent"?"٪":"");}
+function stat(label,value){const row=el("div","stat");row.append(el("span","",label),el("strong","",value));return row;}
+function table(headers, data, cls){const wrap=el("div","scroll");const t=el("table",cls);const h=el("thead"),tr=el("tr");headers.forEach((v,i)=>tr.append(el("th",i?"num":"",v)));h.append(tr);t.append(h);const b=el("tbody");data.forEach(row=>{const tr=el("tr");row.forEach((v,i)=>tr.append(el("td",i?"num":"source",v)));b.append(tr);});t.append(b);wrap.append(t);return wrap;}
+function kpi(label,value,unit,primary=false,sub=""){const box=el("div","kpi"+(primary?" primary":""));box.append(el("span","label",label),el("strong","value"+(value===null?" unknown":""),fmt(value,unit)));if(sub)box.append(el("div","sub",sub));return box;}
+function render(v){
+  const {report,days,get,val,wv,dv}=v;const w=report.source_window,p=report.publication_day;
+  $("window").textContent=w.start_utc+" — "+w.end_utc+" · UTC";
+  $("overview").replaceChildren(...["review_runs_recorded","reviewed_candidate_observations","verified_candidate_observations","verified_percent_of_reviewed"].map(m=>{const r=get("source_week",null,null,m);return kpi(LABEL[m],r.value,r.unit,m==="verified_candidate_observations");}));
+  const max=Math.max(1,...days.map(d=>dv(d,"reviewed_candidate_observations")||0));const chart=[];
+  for(const day of days){const a=dv(day,"reviewed_candidate_observations"),b=dv(day,"verified_candidate_observations"),row=el("div","bar-row"),track=el("div","track"+(a===null?" missing":""));
+    if(a!==null){const x=el("div","reviewed"),y=el("div","verified");x.style.width=(100*a/max)+"%";y.style.width=(100*b/max)+"%";track.append(x,y);}track.setAttribute("aria-label",a===null?"نامعلوم":LABEL.reviewed_candidate_observations+" "+fmt(a)+"، "+LABEL.verified_candidate_observations+" "+fmt(b));row.append(el("span","date",day),track,el("span","bar-label",a===null?"— / —":fmt(b)+" / "+fmt(a)));chart.push(row);}
+  $("chart").replaceChildren(...chart);
+  $("statuses").replaceChildren(...STATUS.map(s=>stat(LABEL["status_"+s],fmt(wv("status_"+s)))),stat("پوشش روزهای ثبت‌شده",fmt(w.observed_days)+" از ۷"));
+  const cols=["reviewed_candidate_observations","verified_candidate_observations","verified_percent_of_reviewed","status_blocked","status_unchecked","status_search_only","status_no_verified"];
+  $("sources").replaceChildren(table(["منبع","بررسی‌شده","تأییدشده","نرخ تأیید","غیرقابل دسترسی","بررسی‌نشده","فقط جست‌وجو","بدون تأیید"],SOURCES.map(s=>[s,...cols.map(m=>{const r=get("sources",s,null,m);return fmt(r.value,r.unit);})]),"source-table"));
+  $("publication-date").textContent=p?p.day_tehran+" · Asia/Tehran":"Asia/Tehran · —";$("publication-scope").textContent=p?(p.scope==="selected_destination"?"محدوده: مقصد منتخب":"محدوده: تمام مقصدهای ثبت‌شده"):"داده انتشار جدا از بازه UTC منابع است.";
+  if(p){const div=el("div","kpis");["confirmed_sent_on_day","unresolved_started_on_day","unresolved_snapshot","global_unresolved_snapshot"].forEach(m=>div.append(kpi(LABEL[m],val("publication_day",null,p.day_tehran,m),"count",m==="confirmed_sent_on_day")));$("publication").replaceChildren(div);}else $("publication").replaceChildren(el("div","empty","گزارش انتشار ارائه نشده است."));
+  $("quality").replaceChildren(...["rejected_duplicate_percent_of_reviewed","rejected_date_unknown_percent_of_reviewed","rejected_no_apply_percent_of_reviewed","unique_verified_vacancies","missing_field_job_percent","true_duplicate_vacancy_percent"].map(m=>{const r=get("source_week",null,null,m);return stat(LABEL[m],fmt(r.value,r.unit));}));
+  $("audit").replaceChildren(table(["گروه / تاریخ / منبع","شاخص","صورت","مخرج","مقدار"],report.rows.map(r=>[[GROUP[r.group],r.day,r.source].filter(Boolean).join(" · "),LABEL[r.metric],fmt(r.numerator),r.denominator===null?"—":fmt(r.denominator),fmt(r.value,r.unit)]),"details-table"));
+  const partial=!w.all_days_observed||w.end_is_current_utc_day;$("notice").className="notice"+(partial?" warning":"");
+  $("notice").textContent="گزارش محلی باز شد. "+(partial?"بازه کامل نیست یا روز پایانی در زمان گزارش هنوز جاری بوده است. ":"")+"شکل و سازگاری پایه بررسی شد؛ این تأیید اصالت یا داده واقعی نیست.";
+  $("clear").disabled=false;
+}
+const INITIAL={};["overview","chart","statuses","sources","publication","quality","audit"].forEach(id=>INITIAL[id]=Array.from($(id).childNodes).map(n=>n.cloneNode(true)));
+function reset(message,error=false){
+  Object.keys(INITIAL).forEach(id=>$(id).replaceChildren(...INITIAL[id].map(n=>n.cloneNode(true))));
+  $("window").textContent="UTC · —";$("publication-date").textContent="Asia/Tehran · —";$("publication-scope").textContent="داده انتشار جدا از بازه UTC منابع است.";$("clear").disabled=true;$("notice").className="notice"+(error?" error":"");$("notice").textContent=message;
+}
+let generation=0;
+$("report").addEventListener("change",async e=>{
+  const selected=e.target.files[0];e.target.value="";if(!selected)return;
+  const current=++generation;reset("در حال بررسی فایل محلی…");
+  try{check(selected.size>0&&selected.size<=1048576);const input=JSON.parse((await selected.text()).replace(/^\uFEFF/,""));const v=validateReport(input);if(current===generation)render(v);}
+  catch{if(current===generation)reset("فایل معتبر نیست یا با قالب نسخه ۱ تطابق ندارد. هیچ داده‌ای نمایش داده نشد.",true);}
+});
+$("clear").addEventListener("click",()=>{generation++;reset("گزارش پاک شد. فایل JSON دیگری را انتخاب کنید.");});
+</script>
+</body>
+</html>

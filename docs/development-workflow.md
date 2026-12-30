@@ -48,3 +48,33 @@ successful unit test into a claim of live production verification.
 - New sources require authorization and verified application routes. Offline
   source analytics or design previews do not authorize a new source.
 - Keep sample data synthetic in public tests and real review material private.
+
+## Two-checkpoint integration mode
+
+When sequential slices are closely related and both remain offline, keep the
+first checkpoint as a reviewed staging boundary and the second as the
+integration boundary. Run the required focused checks on risky changes before
+using them as a dependency; write the associated tests within each slice.
+Run the complete suite once on the combined PR after both slices, then verify
+main CI after the SHA-checked merge. Do not merge intermediate untested
+production-impacting work. If risk or interdependency grows, split the PR.
+
+Coordinator responsibilities:
+
+1. Verify main SHA, open PRs, and recent collector and health runs. Freeze the
+   authorized source list, editorial batch, production schema and operational
+   settings for a development-only milestone.
+2. Assign separate file ownership and explicit handoff contracts. Start
+   independent infrastructure, backend and analytics lanes; reuse available
+   slots for UI, quality and architecture/review once dependencies are ready.
+3. At checkpoint one, record file lists, test intentions, assumptions and
+   blockers; do not activate or merge incomplete stages. At checkpoint two,
+   reconcile the contracts and examine the combined diff for side effects.
+4. Require the exact combined PR's Tests to pass, confirm main and head SHA
+   before merge, verify main CI, and update the two project documents only
+   using observed outcomes. Maintain a distinct record of live sends,
+   eligible candidates and remaining queue; never trigger a replay to obtain
+   evidence.
+
+Parallel work here refers to development agents, not additional production
+workers, scheduled collector runs, or increased sending concurrency.
