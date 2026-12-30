@@ -397,3 +397,10 @@ and [health and credential operations](docs/ops-health.md). The editorial
 automation retains its restricted source list and independently verifies original
 posts and application routes. Offline reports cannot prove public access or
 employer sharing authorization. There is no guaranteed volume of fresh vacancies.
+
+## Database backup and recovery
+
+Use the [private backup and isolated restore runbook](docs/backup-recovery.md)
+to protect both jobs and the publication journal. The offline tool and tests
+never publish or connect to Turso. A fresh private production export and
+isolated restore reconciliation are required before production schema changes.
