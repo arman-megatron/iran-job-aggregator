@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>هویت و محتوای کانال | Iran Job Aggregator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #f0f3f5;
+      --surface: #fff;
+      --ink: #1b2b35;
+      --muted: #465a67;
+      --border: #d7e0e5;
+      --accent: #006c64;
+      --accent-soft: #e7f2ef;
+      --warning: #8b3c23;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--ink);
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.9;
+    }
+    main {
+      width: min(1112px, 100%);
+      margin-inline: auto;
+      padding: clamp(16px, 3.2vw, 40px);
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(25px, 3.1vw, 38px); line-height: 1.5; }
+    h2 { font-size: 20px; line-height: 1.5; }
+    p { overflow-wrap: anywhere; }
+    .masthead {
+      border-block-start: 4px solid var(--accent);
+      padding-block: 18px 22px;
+      display: grid;
+      gap: 8px;
+    }
+    .notice { font-size: 14px; color: var(--warning); font-weight: bold; }
+    .brand {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      padding: 22px;
+      border-radius: 14px;
+      color: white;
+      background: var(--accent);
+    }
+    .mark {
+      inline-size: 76px;
+      block-size: 76px;
+      display: grid;
+      place-items: center;
+      background: white;
+      color: var(--accent);
+      font-family: Arial, sans-serif;
+      font-weight: 800;
+      font-size: 27px;
+      letter-spacing: -.04em;
+      border-radius: 14px;
+    }
+    .brand-name {
+      font-size: clamp(18px, 2.2vw, 25px);
+      font-family: Arial, sans-serif;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+    .handle { font: 14px/1.8 Tahoma, Arial, sans-serif; text-align: right; overflow-wrap: anywhere; }
+    .brand-description { margin-top: 5px; }
+    .grid {
+      margin-block-start: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+    .panel {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: clamp(16px, 2.4vw, 24px);
+      box-shadow: 0 6px 20px #1b2b3507;
+    }
+    .panel-label { display: block; color: var(--accent); margin-bottom: 12px; }
+    .profile-copy {
+      padding: 16px;
+      border-inline-start: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 7px;
+    }
+    .panel p + p { margin-top: 12px; }
+    ol { margin: 14px 0; padding-inline-start: 22px; }
+    li { margin-block: 8px; overflow-wrap: anywhere; }
+    .hint { margin-top: 12px; font-size: 13px; color: var(--muted); }
+    .digest-meta { margin-block: 12px; padding: 10px 12px; background: var(--accent-soft); }
+    .placeholder {
+      color: var(--muted);
+      overflow-wrap: anywhere;
+      font-weight: bold;
+    }
+    .digest-example { padding: 16px; border: 1px dashed var(--border); border-radius: 8px; }
+    .palette { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; list-style: none; }
+    .palette li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      margin: 0;
+    }
+    .swatch { display: block; flex: none; width: 21px; height: 21px; border-radius: 4px; border: 1px solid var(--border); }
+    .swatch.accent { background: var(--accent); }
+    .swatch.ink { background: var(--ink); }
+    .swatch.surface { background: var(--surface); }
+    .swatch.bg { background: var(--background); }
+    footer { margin-block-start: 20px; color: var(--muted); font-size: 13px; }
+    @media (max-width: 480px) {
+      main { padding: 12px; }
+      .brand { padding: 16px; gap: 12px; }
+      .mark { inline-size: 60px; block-size: 60px; font-size: 22px; }
+      .grid { gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <h1>هویت و محتوای کانال</h1>
+    <p class="notice">پیش‌نویس آفلاین برای بازبینی؛ هیچ تغییری در کانال و هیچ ارسالی انجام نشده است.</p>
+  </header>
+  <section class="brand" aria-label="هویت پیشنهادی کانال">
+    <span class="mark" dir="ltr" aria-hidden="true">IJA</span>
+    <div>
+      <p class="brand-name" dir="ltr">Iran Job Aggregator</p>
+      <p class="handle" dir="ltr">@IranJobAggregator</p>
+      <p class="brand-description">فرصت‌های شغلی ایران</p>
+    </div>
+  </section>
+  <div class="grid">
+    <section class="panel" aria-labelledby="bio-title">
+      <h2 class="panel-label" id="bio-title">بیو پیشنهادی</h2>
+      <p class="profile-copy">فرصت‌های شغلی ایران از منابع مجاز و قابل بررسی | خلاصهٔ فارسی، لینک منبع اصلی و مسیر ارسال رزومه | اطلاعات اعلام‌نشده حدس زده نمی‌شود.</p>
+      <p class="hint">متن آماده برای بررسی مالک کانال پیش از تغییر بیو.</p>
+    </section>
+    <section class="panel" aria-labelledby="pin-title">
+      <h2 class="panel-label" id="pin-title">راهنمای پیشنهادی برای پین</h2>
+      <p>در Iran Job Aggregator آگهی‌های استخدامی ایران را پس از بررسی موردی، با خلاصهٔ فارسی و لینک منبع اصلی منتشر می‌کنیم.</p>
+      <ol>
+        <li>عنوان شغل، محل، نوع همکاری و شرایط اعلام‌شده را بررسی کنید.</li>
+        <li>اگر حقوق، مزایا یا مهلت در منبع اعلام نشده باشد، آن را حدس نمی‌زنیم.</li>
+        <li>برای اقدام، فقط مسیر درخواست درج‌شده در آگهی را دنبال کنید و قبل از ارسال مدارک، اعتبار مقصد و باز بودن فرصت را دوباره بررسی کنید.</li>
+        <li>امتیاز آزمایشی شفافیت، کامل بودن اطلاعات اعلام‌شده را می‌سنجد و توصیه‌ای دربارهٔ کیفیت کارفرما یا مناسب بودن شغل نیست.</li>
+      </ol>
+      <p>تعداد و زمان انتشار به فرصت‌های قابل بررسی بستگی دارد. کانال جایگزین بررسی شخصی کارجو نیست و رزومه دریافت نمی‌کند.</p>
+    </section>
+    <section class="panel" aria-labelledby="digest-title">
+      <h2 class="panel-label" id="digest-title">قالب مرور روزانه</h2>
+      <p class="notice">نمونهٔ ساختگی بدون آمار یا آگهی واقعی</p>
+      <div class="digest-meta"><strong>مرور فرصت‌های امروز</strong> | <span class="placeholder">{تاریخ تهران}</span></div>
+      <p>آگهی‌های این مرور: <span class="placeholder">{تعداد فهرست پس از بازبینی}</span></p>
+      <div class="digest-example">
+        <p><strong>{عنوان شغل}</strong> — {شرکت} | {محل اعلام‌شده یا «اعلام نشده»}</p>
+        <p class="placeholder">{لینک مستقیم منبع اصلی آگهی}</p>
+      </div>
+      <p class="hint">برای اقدام، اطلاعات و باز بودن فرصت را در منبع اصلی دوباره بررسی کنید.</p>
+      <p class="hint">فقط فرصت‌هایی که ارسالشان قطعی و منبعشان دوباره بررسی شده وارد فهرست می‌شوند. اگر فهرست خالی باشد یا شواهد کامل نباشد، مرور منتشر نمی‌شود.</p>
+    </section>
+    <section class="panel" aria-labelledby="identity-title">
+      <h2 class="panel-label" id="identity-title">هویت بصری پیشنهادی</h2>
+      <ul class="palette" aria-label="رنگ‌های هویت">
+        <li><span class="swatch accent" aria-hidden="true"></span><bdi>#006C64</bdi></li>
+        <li><span class="swatch ink" aria-hidden="true"></span><bdi>#1B2B35</bdi></li>
+        <li><span class="swatch surface" aria-hidden="true"></span><bdi>#FFFFFF</bdi></li>
+        <li><span class="swatch bg" aria-hidden="true"></span><bdi>#F0F3F5</bdi></li>
+      </ul>
+      <p class="hint">نشان نوشتاری IJA یک پیشنهاد اولیه است. انتخاب تصویر کانال و هویت نهایی نیازمند تأیید مالک است.</p>
+    </section>
+  </div>
+  <footer>این صفحه رابط تلگرام را بازسازی نمی‌کند و هیچ لینک یا اقدام زنده‌ای برای ارسال رزومه و انتشار پیام ندارد.</footer>
+</main>
+</body>
+</html>

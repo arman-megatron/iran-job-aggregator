@@ -431,3 +431,19 @@ These tools do not change production schedule, source authorization, editorial
 data, database schema, delivery behavior or recipient. Operational recovery
 evidence and product policy decisions are still required before activation of
 new publishing restrictions or durable queue changes.
+
+### Queue, channel content and evidence checkpoint
+
+- [Advisory queue planner](docs/queue-plan.md) selects at most one eligible
+  exact-identity candidate from reviewed offline evidence. No live queue wiring.
+- [Publication incident runbook](docs/publication-incident-runbook.md) explains
+  emergency stop and reconciliation; the Telegram client emits bounded redacted
+  failure diagnostics without automatic retry.
+- [Channel content kit](docs/channel-content-kit.md) and its standalone RTL
+  preview are drafts, not changes to the live channel or publication schedule.
+- [Deterministic evidence extraction](docs/offline-evidence-extraction.md) checks
+  explicitly labelled Persian/English fields against exact local text. It
+  requires manual review, not automatic publication approval.
+
+Persistent queue/DLQ, production backup and restore, visual mobile acceptance,
+independent taxonomy calibration and live operational drills remain pending.
