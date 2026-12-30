@@ -373,7 +373,10 @@ cycle. A transactional journal check enforces a minimum 15-minute gap between
 confirmed sends to the same destination, including pushes and manual dispatches.
 The existing scheduled cycle remains every 30 minutes (best effort), so normal
 queued release is roughly one post per 30 minutes, not a guaranteed schedule.
-No sleep, additional cloud service, paid AI API, or extra scheduled run is added.
+No sleep, additional cloud service, paid AI API, or extra publishing run is added.
+The read-only watchdog checks hourly and flags scheduler delays separately
+from supply gaps; see the operations guide for thresholds and the count-only
+production cycle summary.
 Test-channel behavior is unchanged. Uncertain sends still halt publication and
 require independent review. Pending editorial jobs expire at the end of their
 UTC review date; stale jobs are not sent just to meet a posting target. A freshly
