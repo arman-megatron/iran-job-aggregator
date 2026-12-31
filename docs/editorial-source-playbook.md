@@ -5,6 +5,28 @@ public channels forte_openpositions, CE_Job, biemp, LianJob, mondjobs, welinkup,
 remotejobs_ir, Sharif_Welding, tonhunt. No personal Telegram login, unsolicited
 messages, restricted content, automated bulk downloads, or additional sources.
 
+## Scheduled review after December 31, 2026
+
+The separate editorial task runs at 09:00 and 17:00 Tehran time. Start with
+the public web reader on [Jobinja](https://jobinja.ir/) and use it for the
+nine public Telegram previews. Use an ordinary signed-out browser only if
+the reader is unavailable or fails to render without an access denial. Stop
+that source for the run on CAPTCHA, HTTP 403, login requirements or other
+site restrictions. Never switch tools to get around a barrier.
+
+If the homepage lacks dates, inspect only the first page linked by “مشاهده همه”
+in publication order before spending direct attempts. Accept an explicit date
+beside a Jobinja link only when its exact destination is established on the
+same day and the original listing agrees. Confirm active status, sharing and
+application on the original. Hold uncertain matches. Search order, crawl
+time, urgency and related jobs provide no publication date. LinkedIn and
+Telegram require a verifiable date on the original public post.
+
+If two consecutive reviews produce zero verified candidates because of
+technical barriers or missing verifiable dates and owner intervention is
+needed, report the blocker and required action once in Persian. Suppress
+identical notices until the situation changes. Keep per-run evidence private.
+
 ## Review checklist
 
 1. Inspect Jobinja's public homepage latest listings and open a small number of
@@ -146,8 +168,9 @@ policy, expiry or history rules is made by this clarification.
 A reachable page may still yield no eligible postings. Availability changes over
 time; do not treat this as a permanent assessment of any channel.
 
-Weekly target: provisionally 3 verified new listings per day, with no quota
-filling. Record counts per source, reachable/unavailable status, reviewed,
+The earlier provisional aim was three new verified listings per day.
+See [capacity and targets](roadmap-sprints-6-10.md#capacity-and-targets)
+for the separate stability benchmark. Never fill a quota. Record counts per source, reachable/unavailable status, reviewed,
 accepted, rejected by reason, unique IDs, confirmed publication count, and gap
 since last confirmed send. Assess after 7 days; do not extrapolate a single
 successful batch to sustained daily volume. Publication status comes from the
