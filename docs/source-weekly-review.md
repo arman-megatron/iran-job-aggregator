@@ -60,3 +60,5 @@ Tests use synthetic records only:
 ```powershell
 python -m unittest discover -s tests -p test_source_weekly.py -v
 ```
+
+See also [MVP stability checkpoints](mvp-stability-checkpoint.md) for the later offline integration and outstanding production gates.

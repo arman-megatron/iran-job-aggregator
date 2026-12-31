@@ -495,3 +495,12 @@ No new source, schema change, production retry or manual dispatch is needed.
 - [LinkedIn discovery handoff](docs/linkedin-discovery-handoff.md): bounded offline planning of public employer-post links; never evidence of access or eligibility.
 - [Review diagnostics](docs/review-diagnostics.md): distinguish hard rejection, pending manual evidence and optional transparency gaps using the editorial review policy.
 - [Cycle reconciliation](docs/cycle-reconciliation.md): count-only comparison of observed scheduled and push cycles; no live queue inference or retry authorization.
+
+### Sprints 3–5: offline MVP stability checkpoint
+
+See [MVP stability checkpoints](docs/mvp-stability-checkpoint.md) for three
+local workflows: a seven-completed-UTC-day target report (A01/A02/E14/E02),
+an exact-row recovery drill (F05/F06), and a snapshot-backed queue rehearsal
+(E01/E04/E15). Missing evidence remains unknown, actual production recovery
+and policy approval remain pending, and this checkpoint cannot authorize
+release or retry. Existing editorial and production settings are unchanged.
