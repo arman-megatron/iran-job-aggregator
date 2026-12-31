@@ -61,6 +61,7 @@ def verify_connection(production=False):
     if webhook.get("url"):
         preflight_failure("WEBHOOK_ACTIVE", "Bot has an active webhook; polling requires separate review.")
     print("Polling configuration: OK (no intake updates consumed)", flush=True)
+    return webhook.get("pending_update_count")
 
 
 def publish_synthetic_test():

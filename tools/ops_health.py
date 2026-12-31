@@ -10,12 +10,16 @@ from datetime import UTC, date, datetime, timedelta
 
 import requests
 
+from collectors.editorial import collect_batch
+from collectors.telegram_channel import TelegramCollector
+from publishers.production import PreflightFailure
 from storage.connection import CLOUD_DB, database_connection
 from tools.telegram_smoke import verify_connection
 
 # Two missed half-hour slots plus tolerance for GitHub's best-effort scheduler.
 SCHEDULE_WARN = timedelta(minutes=75)
-SCHEDULE_ERROR = timedelta(hours=3)
+SCHEDULE_STALE = timedelta(hours=3)
+IDLE_LIMIT = timedelta(hours=12)
 
 
 def whole_minutes(delta):
@@ -92,9 +96,50 @@ def review(value, today, metrics):
     }.get(status, status)
 
 
-def telegram():
-    verify_connection(production=True)
+def telegram(metrics=None):
+    try:
+        waiting = verify_connection(production=True)
+    except PreflightFailure as error:
+        if metrics is not None:
+            metrics["preflight_stage"] = error.stage
+        raise
+    if metrics is not None and type(waiting) is int and waiting >= 0:
+        # Bot-wide updates are a conservative signal, not a count of jobs.
+        metrics["pending_updates"] = waiting
     return "ok"
+
+
+def supply(today, metrics):
+    """Count potential work without consuming updates or fetching database job text."""
+    collector = TelegramCollector.from_environment(quiet=True, production=True)
+    intake = collector.source_chat_id
+    ids = sorted(str(i) for i in collector.source_chat_ids)
+    batch = collect_batch(intake, today=today, diagnostics=metrics)
+    metrics["editorial_current"] = len(batch)
+    # Count conservatively, before deduplication or publication checks.
+    with database_connection(CLOUD_DB) as db:
+        pending, = db.execute(f"""
+            SELECT COUNT(*) FROM jobs
+            WHERE is_published=0 AND expires_at>=? AND (
+                (source='curated-link' AND substr(source_id,1,instr(source_id,':')-1)=?)
+                OR (source='telegram' AND substr(source_id,1,instr(source_id,':')-1)
+                    IN ({','.join('?' for _ in ids)}))
+                OR source LIKE 'web:%')
+        """, (today.isoformat(), str(intake), *ids)).fetchone()
+        # A current file can be waiting for its first ingestion after a missed push.
+        unpublished = 0
+        if batch:
+            placeholders = ",".join("?" for _ in batch)
+            sent, = db.execute(f"""
+                SELECT COUNT(DISTINCT source_id) FROM jobs
+                WHERE source='curated-link' AND is_published=1
+                  AND source_id IN ({placeholders})
+            """, tuple(job[1] for job in batch)).fetchone()
+            unpublished = len(batch) - sent
+    metrics.update(unpublished_current=unpublished, pending_rows=pending)
+    if pending or unpublished:
+        return "potential_work"
+    return "batch_exhausted" if batch else "no_current_input"
 
 
 def journal(now, metrics):
@@ -144,7 +189,7 @@ def schedule(now, metrics):
         ((datetime.fromisoformat(row["created_at"]), row) for row in runs),
         key=lambda pair: pair[0], reverse=True,
     )
-    latest_at, _ = ordered[0]
+    latest_at, newest = ordered[0]
     age = now - latest_at
     metrics["last_scheduled_start_utc"] = latest_at.astimezone(UTC).isoformat()
     metrics["schedule_age_minutes"] = whole_minutes(age)
@@ -162,16 +207,16 @@ def schedule(now, metrics):
 
     if age < timedelta(minutes=-5):
         return "clock_error"
-    if age >= SCHEDULE_ERROR:
-        return "stale"
     completed = [(at, row) for at, row in ordered if row["status"] == "completed"]
     if not completed:
         return "no_completed_run"
     last_at, last = completed[0]
     if last["conclusion"] != "success":
         return "last_failed"
+    if age >= SCHEDULE_STALE and newest["status"] == "completed":
+        return "stale"
     success_age = now - last_at
-    if success_age >= SCHEDULE_ERROR:
+    if success_age >= SCHEDULE_STALE:
         return "stale_success"
     if age >= SCHEDULE_WARN:
         return "schedule_delayed"
@@ -183,7 +228,8 @@ def schedule(now, metrics):
 def run(now):
     today = now.astimezone(UTC).date()
     checks = {
-        "telegram": telegram,
+        "telegram": lambda: telegram(metrics),
+        "supply": lambda: supply(today, metrics),
         "turso_journal": lambda: journal(now, metrics),
         "cloud_schedule": lambda: schedule(now, metrics),
         "telegram_expiry": lambda: expiry(os.getenv("TELEGRAM_TOKEN_EXPIRES_ON"), today, metrics),
@@ -191,6 +237,7 @@ def run(now):
         "telegram_review": lambda: review(os.getenv("TELEGRAM_TOKEN_REVIEW_ON"), today, metrics),
         "turso_review": lambda: review(os.getenv("TURSO_TOKEN_REVIEW_ON"), today, metrics),
     }
+    observed = {}
     failed = False
     for name, check in checks.items():
         metrics = {}
@@ -200,12 +247,23 @@ def run(now):
                 result = check()
         except (Exception, SystemExit):
             result = "check_failed"
+        observed[name] = (result, metrics)
+        if name == "cloud_schedule" and result == "stale":
+            # Keep the stale status visible. Only an evidenced idle interval
+            # can be a warning. Unknown inputs and active/stuck runs fail closed.
+            idle = (observed["telegram"][0] == "ok"
+                    and observed["telegram"][1].get("pending_updates") == 0
+                    and observed["supply"][0] in ("batch_exhausted", "no_current_input")
+                    and observed["turso_journal"][0] in ("ok", "quiet_24h")
+                    and metrics.get("successful_schedule_age_minutes", float("inf"))
+                    < whole_minutes(IDLE_LIMIT))
+            metrics["idle_warning"] = idle
         level = "error"
-        if result in ("ok", "in_flight", "not_configured"):
+        if result in ("ok", "in_flight", "not_configured", "potential_work", "batch_exhausted"):
             level = "info"
         elif result in ("due_soon", "quiet_24h", "no_history", "unknown", "no_exp_claim",
                         "review_due", "review_soon", "check_dates", "schedule_delayed",
-                        "success_delayed"):
+                        "success_delayed", "no_current_input") or metrics.get("idle_warning"):
             level = "warning"
         print(json.dumps({"check": name, "status": result, "level": level,
                           "health_utc": now.isoformat(), **metrics}), flush=True)

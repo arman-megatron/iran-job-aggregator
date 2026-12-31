@@ -7,8 +7,11 @@ minutes and Turso read quota. No extra hosted service is required. Set alerts
 for failed Actions runs in your GitHub notification preferences if desired.
 Warnings appear in Actions annotations, without a separate notification service.
 
-The watchdog performs the production Telegram preflight, one aggregate SELECT
-on publication_attempts and a read of the latest 20 scheduled runs on main.
+The watchdog performs the production Telegram preflight, aggregate SELECTs
+on publication_attempts and jobs, a local check of the reviewed batch and a
+read of the latest 20 scheduled runs on main. The existing getWebhookInfo
+call supplies the bot-wide pending update count. A failed Telegram preflight
+retains its internal stage code while suppressing exception text.
 No intake polling, sending, schema migration, recovery or token refresh occurs.
 Secrets are only mapped into the probe step. Never paste secrets into issues or
 logs. Use the existing GitHub Actions secrets and protected main branch.
@@ -19,7 +22,20 @@ logs. Use the existing GitHub Actions secrets and protected main branch.
   timestamp means none was found within the bounded history or lookup failed.
   A completed run does not imply publication. The half-hour collector is
   best-effort. At 75 minutes since the latest scheduled creation or latest
-  successful scheduled creation, the check warns. At 180 minutes it fails.
+  successful scheduled creation, the check warns. At 180 minutes the
+  schedule becomes stale and normally fails. A stale schedule stays a
+  warning only while **all** of the following hold.
+  - The newest scheduled run completed successfully less than 12 hours ago.
+  - Telegram passed preflight and reported zero pending updates.
+  - The production journal has confirmed history and no unresolved attempt.
+  - Supply checks found zero pending rows and zero unconfirmed current entries.
+
+  The 12-hour ceiling is an operating choice for a twice-daily editorial
+  process. It keeps an idle channel from hiding a prolonged scheduling outage.
+  Missing evidence, work waiting or a queued collector with a stale success
+  retains the three-hour failure threshold. A failed check elsewhere still
+  fails the workflow. The schedule age and stale status remain visible even
+  when the annotation is a warning (`idle_warning=true`).
   The most recent failed completed collector also fails the check. The
   age in minutes, sample size, largest observed gap between scheduled
   creations and number of gaps at least 75 minutes are logged to show cadence.
@@ -35,6 +51,19 @@ logs. Use the existing GitHub Actions secrets and protected main branch.
   suppress both. This is not an independent availability guarantee.
 
 ## Reading a quiet channel
+
+Read the `supply` and `telegram` rows together with `turso_journal`.
+`no_current_input` warns that the checked-out batch has no current rows and
+no unexpired pending database rows were found. Check the latest private
+editorial review for inaccessible sources, missing dates and duplicate holds.
+`batch_exhausted` means the current IDs are marked published and no potential
+rows remain. `potential_work` includes missing ingestion and counts before
+deduplication, public policy and pacing. These are separate signals that
+can overlap. Never add them to infer an eligible count. Pending rows cover
+production intake, Telegram partners and stored web rows. Pending updates
+can include unrelated bot traffic. These probes cannot see undiscovered
+vacancies or predict a future collection. Use the journal for send confirmation.
+
 
 The collector is scheduled twice an hour (UTC minutes 7 and 37). Actual
 trigger creation may be delayed or omitted by GitHub. A push changing the

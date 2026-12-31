@@ -63,6 +63,7 @@ class TestHealth(unittest.TestCase):
             self.assertTrue(metrics["dates_differ"])
             self.assertEqual(metrics["days_until_deadline"], 14)
 
+    @patch("tools.ops_health.supply", new=lambda today, metrics: "no_current_input")
     @patch("tools.ops_health.schedule", return_value="ok")
     @patch("tools.ops_health.journal", return_value="ok")
     @patch("tools.ops_health.telegram", return_value="ok")
@@ -170,6 +171,7 @@ class TestHealth(unittest.TestCase):
         self.assertEqual(metrics["recent_delayed_gaps"], 1)
         self.assertEqual(metrics["successful_schedule_age_minutes"], 15)
 
+    @patch("tools.ops_health.supply", new=lambda today, metrics: "no_current_input")
     @patch("tools.ops_health.schedule", return_value="schedule_delayed")
     @patch("tools.ops_health.journal", return_value="ok")
     @patch("tools.ops_health.telegram", return_value="ok")
@@ -182,6 +184,7 @@ class TestHealth(unittest.TestCase):
         self.assertIn("::warning title=Aggregator health::cloud_schedule schedule_delayed", log.getvalue())
         self.assertIn("::error title=Aggregator health::cloud_schedule stale", log.getvalue())
 
+    @patch("tools.ops_health.supply", new=lambda today, metrics: "no_current_input")
     @patch("tools.ops_health.schedule", return_value="ok")
     @patch("tools.ops_health.journal", return_value="quiet_24h")
     @patch("tools.ops_health.telegram", return_value="ok")

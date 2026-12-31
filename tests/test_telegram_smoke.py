@@ -27,8 +27,10 @@ class TestTelegramSmoke(unittest.TestCase):
     @patch.dict(os.environ, ENV, clear=True)
     @patch("tools.telegram_smoke.telegram_request")
     def test_preflight_does_not_read_updates_or_send(self, api):
-        api.side_effect = responses()
-        verify_connection()
+        replies = responses()
+        replies[-1]["pending_update_count"] = 2
+        api.side_effect = replies
+        self.assertEqual(verify_connection(), 2)
         self.assertEqual([x.args[1] for x in api.call_args_list], [
             "getMe", "getChat", "getChatMember", "getChat", "getChatMember", "getWebhookInfo",
         ])
