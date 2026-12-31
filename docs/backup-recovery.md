@@ -123,3 +123,5 @@ Only the implementation checks are demonstrated by the automated tests.
 The production checks are separate and must be recorded before database
 migrations or persistent moderation/queue changes. Continue taxonomy design
 on sample data if needed while awaiting the operational checkpoint.
+
+See also [MVP stability checkpoints](mvp-stability-checkpoint.md) for the later offline integration and outstanding production gates.

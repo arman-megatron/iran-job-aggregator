@@ -108,3 +108,5 @@ daily cap, both calendar boundaries, exact pace and local-time windows. They
 are synthetic policy tests and prove no live scheduler, channel or concurrency
 behavior. Full integration and concurrency tests remain necessary with the
 future production wiring.
+
+See also [MVP stability checkpoints](mvp-stability-checkpoint.md) for the later offline integration and outstanding production gates.
