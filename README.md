@@ -505,3 +505,10 @@ an exact-row recovery drill (F05/F06), and a snapshot-backed queue rehearsal
 (E01/E04/E15). Missing evidence remains unknown, actual production recovery
 and policy approval remain pending, and this checkpoint cannot authorize
 release or retry. Existing editorial and production settings are unchanged.
+
+### Next five sprints
+
+The [Sprints 6–10 roadmap](docs/roadmap-sprints-6-10.md) starts with a dated
+vacancy reaching a confirmed send. It covers source access, seven days of
+delivery evidence, isolated recovery and a persistent queue prototype.
+Use the [health guide](docs/ops-health.md) to investigate a quiet channel.
