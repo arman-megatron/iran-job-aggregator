@@ -374,9 +374,10 @@ confirmed sends to the same destination, including pushes and manual dispatches.
 The existing scheduled cycle remains every 30 minutes (best effort), so normal
 queued release is roughly one post per 30 minutes, not a guaranteed schedule.
 No sleep, additional cloud service, paid AI API, or extra publishing run is added.
-The read-only watchdog checks hourly and flags scheduler delays separately
-from supply gaps; see the operations guide for thresholds and the count-only
-production cycle summary.
+The read-only watchdog is scheduled hourly. It checks pending inputs and
+publication history separately from scheduler delays. See the
+[operations guide](docs/ops-health.md) for idle warnings, failure thresholds
+and the count-only production cycle summary.
 Test-channel behavior is unchanged. Uncertain sends still halt publication and
 require independent review. Pending editorial jobs expire at the end of their
 UTC review date; stale jobs are not sent just to meet a posting target. A freshly

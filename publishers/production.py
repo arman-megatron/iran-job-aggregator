@@ -8,10 +8,18 @@ from collectors.listing_links import listing_link
 from publishers.cards import reviewed
 
 
+class PreflightFailure(SystemExit):
+    """Carry the internal diagnostic separately from any error message."""
+
+    def __init__(self, stage, message):
+        super().__init__(message)
+        self.stage = stage
+
+
 def preflight_failure(code, message):
     """Emit only internal codes before cloud_cycle suppresses exception details."""
     print(f"telegram_preflight status=failed code={code}", flush=True)
-    raise SystemExit(message) from None
+    raise PreflightFailure(code, message) from None
 
 
 def preflight_request(request, stage, token, method, payload):

@@ -83,7 +83,8 @@ and extra fields fail closed with exit code 2 and a fixed diagnostic.
 - **Schedule:** Scheduled trigger recency and successful scheduled-trigger
   recency are separate. A push or manual run does not reset those clocks.
   The watchdog thresholds (75 / 180 minutes) classify delayed / stale
-  observations. An observed trigger gap is not proof of missing scheduled
+  observations. The offline report cannot apply the live monitor's
+  [idle warning conditions](ops-health.md). An observed trigger gap is not proof of missing scheduled
   slots: incomplete observation history can show the same gap. The absence
   of observations means unknown, not that no execution occurred. A successful
   scheduled run without a summary is still not evidence of publication.
