@@ -7,7 +7,9 @@ messages, restricted content, automated bulk downloads, or additional sources.
 
 ## Scheduled review after December 31, 2026
 
-The separate editorial task runs at 09:00 and 17:00 Tehran time. Start with
+The separate editorial task is scheduled every two hours from 07:00 through
+21:00 Tehran time (eight slots). A slot does not prove a review ran. Record
+the actual review and [daily funnel](daily-operations.md) privately. Start with
 the public web reader on [Jobinja](https://jobinja.ir/) and use it for the
 nine public Telegram previews. Use an ordinary signed-out browser only if
 the reader is unavailable or fails to render without an access denial. Stop
