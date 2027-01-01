@@ -68,3 +68,36 @@ class PrivateDrill(unittest.TestCase):
         shutil.copyfile(self.db, copy)
         with closing(libsql.connect(database=str(copy))) as remote:
             check.compare_live(remote, self.db)
+
+    def wal_export(self):
+        target = self.root / "export.db"
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA wal_autocheckpoint=0")
+            db.execute("UPDATE jobs SET title='committed in WAL' WHERE id=101")
+            db.commit()
+            for suffix in ("", "-wal"):
+                shutil.copyfile(str(self.db) + suffix, str(target) + suffix)
+        return target, Path(str(target) + "-wal")
+
+    def test_wal_only_update_survives_without_touching_inputs(self):
+        export, wal = self.wal_export()
+        before = (export.read_bytes(), wal.read_bytes())
+        out = self.root / "isolated.db"
+        check.restore_export(export, self.root / "bundle", out)
+        with closing(sqlite3.connect(out)) as db:
+            self.assertEqual(db.execute("SELECT title FROM jobs WHERE id=101").fetchone(),
+                             ("committed in WAL",))
+        self.assertEqual((export.read_bytes(), wal.read_bytes()), before)
+
+    def test_reject_incomplete_wal(self):
+        export, wal = self.wal_export()
+        wal.write_bytes(wal.read_bytes()[:-1])
+        with self.assertRaises((ValueError, sqlite3.Error)):
+            check.restore_export(export, self.root / "bundle", self.root / "isolated.db")
+        self.assertFalse((self.root / "bundle").exists())
+
+    def test_refuse_log_format(self):
+        Path(str(self.db) + "-log").touch()
+        with self.assertRaises(ValueError):
+            check.restore_export(self.db, self.root / "bundle", self.root / "isolated.db")
