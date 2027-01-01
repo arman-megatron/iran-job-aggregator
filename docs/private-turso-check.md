@@ -1,7 +1,7 @@
 # Owner-run Turso recovery check on Windows
 
 This optional tool runs locally in Linux or WSL. It uses your authenticated
-Turso CLI to export one database and mint a 15-minute read-only token for
+Turso CLI to export one database and mint a read-only token (15 minutes by default) for
 comparison. It never gives an assistant access to your account. The CLI
 session itself has broader permissions. No token is printed or stored by
 the script. Do not enable tracing or share a terminal transcript.
@@ -50,6 +50,11 @@ Replace YOUR_DATABASE with the name, never a URL or token.
 ```bash
 python -m tools.private_turso_check --database YOUR_DATABASE --vault "$HOME/ija-private"
 ```
+
+If the CLI rejects 15m and your policy permits a one-day read-only credential,
+append `--token-lifetime 1d` to the command. The token can remain valid for
+24 hours after issuance even if the check fails. The tool never extends the
+lifetime automatically. A new invocation creates a separate export and restore.
 
 ## Interpret
 

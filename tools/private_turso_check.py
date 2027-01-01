@@ -78,7 +78,13 @@ def restore_export(export, bundle, restored):
     return result
 
 
-def run(database, vault, *, progress=None):
+def comparison_token(database, lifetime):
+    if lifetime not in ("15m", "1d"):
+        raise ValueError("Unsupported token lifetime")
+    return cli("db", "tokens", "create", database, "--read-only", "--expiration", lifetime)
+
+
+def run(database, vault, *, progress=None, token_lifetime="15m"):
     def stage(name):
         if progress is not None:
             progress.append(name)
@@ -105,7 +111,7 @@ def run(database, vault, *, progress=None):
     stage("SQLite checkpoint and restore")
     result = restore_export(export, root / "backup", restored)
     stage("read-only token")
-    token = cli("db", "tokens", "create", database, "--read-only", "--expiration", "15m")
+    token = comparison_token(database, token_lifetime)
     if not token or any(c.isspace() for c in token):
         raise ValueError("Invalid CLI output")
     stage("live comparison")
@@ -120,12 +126,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--database", required=True)
     parser.add_argument("--vault", type=Path, required=True)
+    parser.add_argument("--token-lifetime", choices=("15m", "1d"), default="15m",
+                        help="Read-only comparison token. 1d explicitly permits 24 hours.")
     args = parser.parse_args()
     progress = ["setup"]
     previous = os.umask(0o077)
     try:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            result = run(args.database, args.vault, progress=progress)
+            result = run(args.database, args.vault, progress=progress,
+                         token_lifetime=args.token_lifetime)
     except Exception:
         parser.exit(1, f"Private verification incomplete at {progress[-1]}.\n")
     finally:
