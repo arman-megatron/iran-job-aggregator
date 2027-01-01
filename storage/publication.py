@@ -71,6 +71,19 @@ def complete_publication(job_id, message_id, db_path):
         raise PublicationReviewRequired("Telegram message ID was not verified.")
     with database_connection(db_path) as db:
         db.execute("BEGIN IMMEDIATE")
+        # Telegram message IDs are unique only inside their destination.
+        # Keep the original claim unresolved if a receipt is already in use.
+        collision = db.execute("""
+            SELECT 1 FROM publication_attempts AS pending
+            JOIN publication_attempts AS prior
+              ON prior.destination_id = pending.destination_id
+            WHERE pending.job_id = ? AND pending.status = 'sending'
+              AND prior.status = 'sent' AND prior.message_id = ?
+            LIMIT 1
+        """, (job_id, message_id)).fetchone()
+        if collision:
+            db.rollback()
+            raise PublicationReviewRequired("Receipt already recorded. Manual review required.")
         updated = db.execute("""
             UPDATE publication_attempts
             SET status = 'sent', message_id = ?, completed_at = CURRENT_TIMESTAMP
