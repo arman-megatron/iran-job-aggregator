@@ -101,3 +101,18 @@ class PrivateDrill(unittest.TestCase):
         Path(str(self.db) + "-log").touch()
         with self.assertRaises(ValueError):
             check.restore_export(self.db, self.root / "bundle", self.root / "isolated.db")
+
+    def test_explicit_daily_token_stays_read_only(self):
+        with patch.object(check, "cli", return_value="dummy") as cli:
+            check.comparison_token("fixture", "1d")
+            cli.assert_called_once_with("db", "tokens", "create", "fixture",
+                                        "--read-only", "--expiration", "1d")
+
+    def test_no_automatic_extension_or_unbounded_expiry(self):
+        with patch.object(check, "cli", side_effect=ValueError("expiration")) as cli:
+            with self.assertRaises(ValueError):
+                check.comparison_token("fixture", "15m")
+            for lifetime in ("never", "7d", "", None):
+                with self.assertRaises(ValueError):
+                    check.comparison_token("fixture", lifetime)
+            self.assertEqual(cli.call_count, 1)
