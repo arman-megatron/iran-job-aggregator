@@ -50,3 +50,26 @@ def drain(intake, db_path, candidates, batch):
         if count != 1:
             return
         identities.discard((ready[0][0], ready[0][7]))
+
+
+def batch_receipts(db_path, batch):
+    """Match stored identities and Telegram journal entries without logging identifiers."""
+    from storage.connection import database_connection
+    if not batch:
+        return
+    placeholders = ",".join("?" for _ in batch)
+    with database_connection(db_path) as db:
+        rows = db.execute(f"""
+            SELECT j.source_id, j.origin_url, j.is_published, p.status,
+                   p.message_id, p.completed_at, p.destination_id
+            FROM jobs j LEFT JOIN publication_attempts p ON p.job_id=j.id
+            WHERE j.source='curated-link' AND j.source_id IN ({placeholders})
+        """, tuple(item[1] for item in batch)).fetchall()
+    expected = {(item[1], item[7]) for item in batch}
+    confirmed = [(dest, message) for key, url, published, status, message, done, dest in rows
+                 if (key, url) in expected and published == 1 and status == 'sent'
+                 and type(message) is int and message > 0 and done and dest]
+    print(json.dumps({"event": "editorial_journal_snapshot", "batch_size": len(batch),
+                      "matched_confirmations": len(confirmed),
+                      "distinct_receipts": len(set(confirmed)),
+                      "unresolved": sum(row[3] == 'sending' for row in rows)}), flush=True)

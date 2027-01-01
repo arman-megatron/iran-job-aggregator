@@ -60,3 +60,33 @@ class IntakeTimerTests(TestCase):
         self.get_pending_jobs.return_value = []
         self.execute()
         self.sleep.assert_not_called()
+
+
+class JournalSnapshotTests(TestCase):
+    def test_only_exact_confirmed_rows_and_no_identifiers(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from contextlib import redirect_stdout
+        from storage.database import initialize_database, ingest_jobs
+        from storage.publication import claim_publication, complete_publication
+        import io
+        import json
+        with TemporaryDirectory() as tmp:
+            db = str(Path(tmp) / 'journal.db')
+            initialize_database(db)
+            batch = [('curated-link', f'private:{n}', 'role', 'org', 'city', '2099-12-31',
+                      None, f'https://example.com/{n}') for n in range(2)]
+            ingest_jobs(batch, db)
+            self.assertTrue(claim_publication(1, -101, db))
+            complete_publication(1, 123, db)
+            self.assertTrue(claim_publication(2, -101, db))
+            out = io.StringIO()
+            with redirect_stdout(out):
+                timer.batch_receipts(db, batch)
+                timer.batch_receipts(db, [(*batch[0][:7], 'different')])
+            confirmed, mismatch = map(json.loads, out.getvalue().splitlines())
+            self.assertEqual(confirmed['matched_confirmations'], 1)
+            self.assertEqual(confirmed['distinct_receipts'], 1)
+            self.assertEqual(confirmed['unresolved'], 1)
+            self.assertEqual(mismatch['matched_confirmations'], 0)
+            self.assertNotIn('private', out.getvalue())
