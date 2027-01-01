@@ -142,7 +142,7 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
             drain(collector.source_chat_id, db_path, pending, batch)
         if publish and batch and db_path == CLOUD_DB:
             from publishers.intake_timer import batch_receipts
-            batch_receipts(db_path, batch)
+            batch_receipts(db_path, batch, destination=os.environ["TELEGRAM_PRODUCTION_CHAT_ID"])
     return int(source_failure)
 
 
