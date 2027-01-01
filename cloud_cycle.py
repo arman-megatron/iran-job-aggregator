@@ -132,6 +132,17 @@ def run_cycle(collector, sources, db_path, publish=False, production=False):
                           "eligible": len(pending), "sent": count,
                           "eligible_without_confirmed_send": len(pending) - count,
                           "outcome": outcome}), flush=True)
+        if (publish and count == 1 and not source_failure
+                and os.getenv("PACED_INTAKE") == "true"
+                and os.getenv("GITHUB_EVENT_NAME") == "push"
+                and os.getenv("GITHUB_RUN_ATTEMPT") == "1"
+                and os.getenv("PRODUCTION_ENABLED") == "true"
+                and summary["editorial_inserted"] > 0):
+            from publishers.intake_timer import drain
+            drain(collector.source_chat_id, db_path, pending, batch)
+        if publish and batch and db_path == CLOUD_DB:
+            from publishers.intake_timer import batch_receipts
+            batch_receipts(db_path, batch)
     return int(source_failure)
 
 
