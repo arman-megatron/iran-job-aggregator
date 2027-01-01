@@ -63,9 +63,11 @@ delays strand eligible work. No automatic failover.
 
 The earlier three-per-day editorial aim and the offline report's 20 new
 verified vacancies per day measure supply at different ambition levels.
-At two reviews per day, the review budget allows at most 24 direct attempts
-and six selections. Twenty new verifications would require at least 20 of
-24 attempts to qualify. Measure feasibility before changing targets.
+Eight scheduled review slots allow up to 96 direct attempts and 24 selections
+if every slot runs. With N completed reviews use 12N and 3N instead. These
+are upper bounds. Stop when three are selected. Do not equate selections,
+unique vacancies, delivery attempts, and confirmed sends. Measure actual
+yield using [daily observations](daily-operations.md).
 No volume target overrides quality. Report confirmed deliveries divided by
 attempts against the 95% target and count confirmed duplicates against zero.
 With no attempts, the delivery rate is undefined.
