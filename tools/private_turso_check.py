@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import sqlite3
 import subprocess
 import tempfile
 from urllib.parse import urlsplit
@@ -45,13 +47,50 @@ def compare_live(remote, restored):
         raise ValueError("Restore changed")
 
 
-def run(database, vault):
+def restore_export(export, bundle, restored):
+    """Checkpoint a disposable copy of a closed CLI export, never the originals."""
+    wal = Path(str(export) + "-wal")
+    if any(os.path.lexists(str(export) + suffix) for suffix in ("-log", "-journal", "-shm")):
+        raise ValueError("Unsupported or active export")
+    inputs = [export, wal] if os.path.lexists(wal) else [export]
+    if any(p.is_symlink() or not p.is_file() for p in inputs):
+        raise ValueError("Expected regular files")
+    before = [digest(p) for p in inputs]
+    with tempfile.TemporaryDirectory(dir=export.parent) as tmp:
+        staged = Path(tmp) / "copy.db"
+        shutil.copyfile(export, staged)
+        size = wal.stat().st_size if wal in inputs else 0
+        if size:
+            shutil.copyfile(wal, str(staged) + "-wal")
+        with closing(sqlite3.connect(staged)) as db:
+            if size:
+                page_size = db.execute("PRAGMA page_size").fetchone()[0]
+                busy, frames, applied = db.execute("PRAGMA wal_checkpoint(FULL)").fetchone()
+                # Closed CLI exports must contain only complete committed frames.
+                if (busy or frames <= 0 or frames != applied
+                        or size != 32 + frames * (page_size + 24)):
+                    raise ValueError("Incomplete WAL checkpoint")
+            if db.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
+                raise ValueError("Could not seal copy")
+        result = drill(staged, bundle, restored)
+    if before != [digest(p) for p in inputs] or os.path.lexists(wal) != (wal in inputs):
+        raise ValueError("Export changed during verification")
+    return result
+
+
+def run(database, vault, *, progress=None):
+    def stage(name):
+        if progress is not None:
+            progress.append(name)
+
+    stage("setup")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", database):
         raise ValueError("Invalid database name")
     vault = private(vault)
     if os.name != "posix" or vault.stat().st_uid != os.getuid() or vault.stat().st_mode & 0o077:
         raise ValueError("Use an owner-only directory on Linux or WSL")
     import libsql
+    stage("database lookup")
     url = cli("db", "show", "--url", database)
     parsed = urlsplit(url)
     if (parsed.scheme not in {"libsql", "https"} or not parsed.hostname
@@ -61,11 +100,15 @@ def run(database, vault):
         raise ValueError("Unexpected database location")
     root = Path(tempfile.mkdtemp(prefix="recovery-", dir=vault))
     export, restored = root / "export.db", root / "isolated.db"
+    stage("export")
     cli("db", "export", database, "--output-file", str(export))
-    result = drill(export, root / "backup", restored)
+    stage("SQLite checkpoint and restore")
+    result = restore_export(export, root / "backup", restored)
+    stage("read-only token")
     token = cli("db", "tokens", "create", database, "--read-only", "--expiration", "15m")
     if not token or any(c.isspace() for c in token):
         raise ValueError("Invalid CLI output")
+    stage("live comparison")
     with closing(libsql.connect(database=url, auth_token=token)) as db:
         compare_live(db, restored)
     return dict(local_restore_equal=result["jobs_and_journal_rows_equal"],
@@ -78,12 +121,13 @@ def main():
     parser.add_argument("--database", required=True)
     parser.add_argument("--vault", type=Path, required=True)
     args = parser.parse_args()
+    progress = ["setup"]
     previous = os.umask(0o077)
     try:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            result = run(args.database, args.vault)
+            result = run(args.database, args.vault, progress=progress)
     except Exception:
-        parser.exit(1, "Private verification incomplete. Check CLI, vault and source consistency.\n")
+        parser.exit(1, f"Private verification incomplete at {progress[-1]}.\n")
     finally:
         os.umask(previous)
     print(json.dumps(result))
