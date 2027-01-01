@@ -54,11 +54,20 @@ def _normalized(value):
                           .replace("\u200f", "").replace("\u200e", ""))
 
 
+# Only a whole, field-labelled placeholder counts as absent. Preserve partial
+# disclosures such as a stated allowance with an unspecified amount.
+_LABELLED_UNKNOWN = re.compile(
+    r"(?:شرح وظایف|وظایف|مهارت ها|مهارت های مورد نیاز|سابقه کار|مزایا|مهلت ارسال رزومه)"
+    r"(?: مشخص)?[ :،]+(?:اعلام نشده|ذکر نشده|نامشخص)(?: است)?"
+)
+
+
 def _known(value):
     if isinstance(value, list):
         return any(_known(item) for item in value)
     normalized = _normalized(value).strip(" .،؛?!؟")
-    return bool(normalized) and normalized not in _PLACEHOLDERS
+    return (bool(normalized) and normalized not in _PLACEHOLDERS
+            and not _LABELLED_UNKNOWN.fullmatch(normalized))
 
 
 def _date(value):
