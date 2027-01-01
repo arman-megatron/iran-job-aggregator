@@ -15,6 +15,7 @@ from collectors.telegram_channel import TelegramCollector
 from publishers.production import PreflightFailure
 from storage.connection import CLOUD_DB, database_connection
 from tools.telegram_smoke import verify_connection
+from tools.daily_metrics import journal_window
 
 # Two missed half-hour slots plus tolerance for GitHub's best-effort scheduler.
 SCHEDULE_WARN = timedelta(minutes=75)
@@ -153,6 +154,11 @@ def journal(now, metrics):
                             THEN completed_at END)
             FROM publication_attempts
         """, (destination,)).fetchone()
+        # Supplementary observation only. Do not mask the existing safety checks.
+        try:
+            metrics["utc_journal"] = journal_window(db, now.astimezone(UTC).date(), destination)
+        except Exception:
+            metrics["utc_journal"] = None
     if latest:
         published = datetime.fromisoformat(latest).replace(tzinfo=UTC)
         metrics["last_publication_utc"] = published.isoformat()
